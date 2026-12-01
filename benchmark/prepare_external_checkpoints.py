@@ -45,10 +45,11 @@ def legacy_sources(path, rows):
     expected = {(row['training_dataset'], Path(row['alias']).name): row['alias'] for row in rows}
     result = {}
     entries = json.loads(path.read_text())['external_checkpoint_inventory']
+    names = {**SOURCES, **{source: source for source in SOURCES.values()}}
     for entry in entries:
-        if entry['training_dataset'] == 'UBFC-Phys':
-            continue
-        source = SOURCES.get(entry['training_dataset'], entry['training_dataset'])
+        if entry['training_dataset'] not in names:
+            continue  # inventory entries outside the published training datasets are not used
+        source = names[entry['training_dataset']]
         checkpoint = Path(entry['checkpoint']).expanduser()
         key = (source, checkpoint.name)
         if key not in expected or expected[key] in result:

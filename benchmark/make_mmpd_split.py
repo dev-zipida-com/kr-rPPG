@@ -13,6 +13,7 @@ MMPD file names start with "subject<N>_", the public MMPD subject number.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -33,6 +34,7 @@ def subject_of(path: str) -> int:
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     work = work_dir()
     out_dir = work / "splits"
     out_dir.mkdir(parents=True, exist_ok=True)

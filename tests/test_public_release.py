@@ -1,4 +1,4 @@
-"""Check the official-weight manifest, minimal README, and retained license/attribution notices."""
+"""Check the official-weight manifest, README content, published results, and license/attribution notices."""
 
 import csv
 import re
@@ -21,7 +21,7 @@ DATASET_LICENCE = "CC BY-NC 4.0"
 STALE_ACCESS = (r"\bdua\b", r"data use agreement", r"controlled[- ]access", r"request access",
                 r"approved (users|researchers)")
 CODE_FILES = ("release_builder/krrppg_release/__init__.py", "release_builder/krrppg_release/clinical.py",
-              "release_builder/krrppg_release/constants.py", "benchmark/collect_predictions.py",
+              "release_builder/krrppg_release/constants.py", "benchmark/collect_release_predictions.py",
               "third_party/rPPG-Toolbox/dataset/data_loader/KoreanrPPGLoader.py")
 
 
@@ -53,9 +53,33 @@ def test_manifest_values_are_well_formed():
     assert len({row["file"] for row in rows}) == len(rows)
 
 
-def test_readme_contains_only_the_requested_title():
-    assert (REPO / "README.md").read_text(encoding="utf-8") == "# KR-rPPG dataset reproduction\n"
+def test_readme_states_paper_code_and_reproduced_values():
+    text = (REPO / "README.md").read_text(encoding="utf-8")
+    assert text.startswith("# KR-rPPG benchmark code\n")
+    for required in ("data descriptor", "## Code", "**Training**", "**Evaluation**", "## Reproduced values",
+                     "## Licence"):
+        assert required in text, required
     assert not (REPO / "CITATION.cff").exists()
+
+
+def test_readme_leaves_out_excluded_content():
+    text = " ".join((REPO / "README.md").read_text(encoding="utf-8").lower().split())
+    for excluded in ("re-identification", "arcface"):
+        assert excluded not in text, excluded
+
+
+def test_readme_table8_matches_the_committed_summary():
+    import json
+    metrics = json.loads((REPO / "analysis" / "release_results" / "benchmark_metrics.json").read_text())
+    models = ("physnet", "physformer", "deepphys", "tscan", "efficientphys")
+    rows = {}
+    for line in (REPO / "README.md").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 6 and " → " in cells[0] and cells[0] != "Training → test":
+            rows[cells[0]] = cells[1:]
+    expected = {f"{b['training_set']} → {b['test_set']}": [f"{b['models'][m]['mae']:.2f}" for m in models]
+                for b in metrics["families"].values()}
+    assert rows == expected
 
 
 @pytest.mark.parametrize("doc", DOCS)
@@ -94,3 +118,10 @@ def test_code_and_toolbox_keep_their_separate_licenses():
     toolbox = REPO / "third_party" / "rPPG-Toolbox"
     assert "Responsible Artificial Intelligence Source Code License" in (toolbox / "LICENSE").read_text()
     assert "Section 3.2" in (toolbox / "USE_RESTRICTIONS.md").read_text()
+
+
+def test_published_results_hold_no_absolute_paths():
+    for path in sorted((REPO / "analysis" / "release_results").iterdir()):
+        text = path.read_text(encoding="utf-8")
+        found = [marker for marker in ("/mnt/", "/home/", "/tmp/", "/Users/", ":\\") if marker in text]
+        assert not found, (path.name, found)

@@ -1,10 +1,10 @@
 {
   "schema_version": "release-basis-v1",
-  "generated_utc": "2026-10-27T04:09:19.375429+00:00",
+  "generated_utc": "2026-12-01T09:42:17.886662+00:00",
   "script": {
     "path": "summarize_release_benchmark.py",
-    "size_bytes": 21619,
-    "sha256": "fc9e97553096f7305540510dc103739fbe6caad8d1754157702c63249e0fc523"
+    "size_bytes": 21482,
+    "sha256": "52b90a8c27c88dbf0dfa6f03bad7a28a73f3968deb49af3282a4a09c72cf9f40"
   },
   "kr_reference": {
     "path": "reference_hr.csv",
@@ -1527,8 +1527,8 @@
     },
     "figure3_values.json": {
       "path": "figure3_values.json",
-      "size_bytes": 12764,
-      "sha256": "6abce2791b2fac5973d023d1b40f56e06b1893de9419c40945572229aa4bd048"
+      "size_bytes": 12588,
+      "sha256": "3485f2f623621b8d75620920554f794b1e3048a0fc2fd4f1dd57234218474f5b"
     }
   }
 }

@@ -88,7 +88,7 @@
   },
   "schema_version": "kr-rppg-public-analysis-protocol-v1",
   "status": "prepared_static_publication_template",
-  "release_identity": "../release_identity.json",
+  "release_identity": "release_identity.json",
   "normalization_precision": "float32 frame/difference arithmetic; float64 accumulated population moments",
   "source_scope": "Primary KR analyses consume the locally prepared frozen release described by release_identity.json. Remote publication identity has not been verified.",
   "declared_exceptions": [
@@ -136,6 +136,12 @@
     "incoming_external_to_kr": "Mean absolute session error across all 1166 released KR sessions for one fixed external-trained checkpoint per architecture.",
     "figure3_ci": "Sort public participant IDs; participant percentile bootstrap with 10000 resamples and a fresh numpy default_rng(42) for each model/group cell.",
     "figure3_median_and_tail": "Median absolute error and percentage with absolute error >5 bpm are session-level summaries."
+  },
+  "extended_analyses": {
+    "accuracy_metrics": "benchmark/summarize_extended_metrics.py with benchmark/metric_utils.py: RMSE, MAPE and Pearson r for every Table 8 cell on the sessions and aggregation unit of its MAE. Internal: participant-weighted MAE, MAPE and RMSE (square root of the mean per-participant mean squared error), Pearson r across out-of-fold sessions. Outgoing: within each fold model's test set, then the mean over five folds. Incoming: across all 1166 released KR sessions.",
+    "frequency_grid": "Predicted and reference HR are periodogram maxima over the same frames with nfft = next power of two >= common_eval_frames, so both lie on a grid of 60*fs/nfft bpm; an absolute error of 0 means the same frequency bin.",
+    "training_free_baselines": "benchmark/unsupervised_baselines.py: unmodified rPPG-Toolbox POS_WANG and CHROME_DEHAAN on the 72x72 compact-cache crops of frames [0, common_eval_frames) after the dataset skip (180 for KR, 0 external), heart rate from collect_release_predictions.predict_hr(signal, fs, diff=False), the same reference HR. KR aggregated with the internal unit (per task: mean over sessions); external sets: mean over the fixed test sessions.",
+    "reference_device_agreement": "analysis/release_statistics/reference_device_agreement.py: reference_hr minus the mean CMS50E pulse rate over the same retained frames (eval_start_frame to eval_end_frame_exclusive); bias, sample SD, bias +/- 1.96 SD, MAE, Pearson r, share above 5 bpm, also excluding windows with device values outside 40-200 bpm."
   },
   "table7_selection": {
     "kr": "All 293 released T01 BVP waveforms, full recording; nominal30Hz.",

@@ -1,8 +1,8 @@
 {
   "schema_version": "release-basis-v1",
-  "generated_utc": "2026-10-27T04:09:20.204612+00:00",
+  "generated_utc": "2026-12-01T09:42:19.616960+00:00",
   "script": "summarize_release_benchmark.py",
-  "script_sha256": "fc9e97553096f7305540510dc103739fbe6caad8d1754157702c63249e0fc523",
+  "script_sha256": "52b90a8c27c88dbf0dfa6f03bad7a28a73f3968deb49af3282a4a09c72cf9f40",
   "source": {
     "path": "kr_kfold.csv",
     "size_bytes": 473379,
