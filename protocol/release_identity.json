@@ -1,11 +1,11 @@
 {
-  "schema_version": "kr-rppg-release-identity-v1",
-  "status": "local_prepared_snapshot_remote_identity_unverified",
+  "schema_version": "kr-rppg-release-identity-v2",
+  "status": "local_release_files_verified_remote_record_not_public",
   "dataset": "KR-rPPG",
   "release_version": "v1.0",
-  "video_transform": "BFDT, 8x8 blocks, keep ratio0.02",
-  "snapshot_frozen_utc": "2026-10-26T03:02:37.836792+00:00",
-  "scope": "Identity of the locally prepared frozen release used for this analysis; not a verified identity claim about a remote Zenodo download.",
+  "video_transform": "BFDT, 8x8 blocks, keep ratio 0.02 (DC coefficient only, i.e. 8x8 block averages)",
+  "verified_utc": "2026-12-01T12:51:55Z",
+  "scope": "Identity of the release files that the benchmark reads: the 6,996 session files (six per session) and the metadata tables fold_assignment.csv and task_session_availability.csv. The participant table (participants.csv) and its dictionary are not benchmark inputs and are versioned separately; check them against MANIFEST.csv and SHA256SUMS.txt of the dataset record you downloaded.",
   "release_folder_name": "KR-rPPG",
   "participants": 296,
   "released_sessions": 1166,
@@ -24,105 +24,114 @@
     "3": 59,
     "4": 59
   },
-  "metadata_columns": [
-    "participant_key",
-    "site",
-    "age",
-    "sex",
-    "height",
-    "weight",
-    "bmi",
-    "makeup",
-    "glasses",
-    "accessories",
-    "sbp",
-    "dbp",
-    "hr_rest",
-    "hba1c",
-    "fpg",
-    "creatinine",
-    "gfr",
-    "ast",
-    "alt",
-    "dm",
-    "htn",
-    "dyslipidemia",
-    "ild",
-    "other_comorbidity_count"
-  ],
-  "expected_sha256": {
-    "MANIFEST.csv": "d955e1ad9c89bd5842bb4e26388296bd92e7a9231ec14fb381e90b3a0da8f777",
-    "KR-rPPG_v1.0_metadata.zip": "df729ede9c11cdb6baa2f71f09ec05aa7a989c431f37842758270c2585ccb2a4",
-    "SHA256SUMS.txt": "a4dbce83ea5e8ee6a1fcd3bfc29a271432d834a7cb9aa81ff7e37db2a354b8aa",
-    "metadata/participants_dictionary.csv": "c926ab6d511b353240fddf3faeaf5ae5df7f26623bc8bb2ab07b2b939a2ef938",
+  "session_files": {
+    "count": 6996,
+    "files_per_session": [
+      "BVP_synchronized.csv",
+      "HR_synchronized.csv",
+      "SpO2_synchronized.csv",
+      "face_bboxes.csv",
+      "frames_timestamp.csv",
+      "video_bfdt_ffv1.avi"
+    ],
+    "digest_sha256": "9f68b6ffc4934dedacbefd2437d616873466ae8021c584be9266968eaefa0525",
+    "digest_method": "sha256 of the sorted lines 'path,size_bytes,sha256' (paths starting with KR-rPPG/), one line per session file of MANIFEST.csv, each line ending with a newline"
+  },
+  "benchmark_metadata_sha256": {
     "metadata/fold_assignment.csv": "5c8c4b525ee64c70e48e0793863ccc02a2511f7bb5c805af3a4936e2b4e294af",
-    "metadata/participants.csv": "d336020b17bda72d942eccbc5aeac614365e4313ff81b8baab94a806b33be33b",
     "metadata/task_session_availability.csv": "807af292cc5e706e867780db281c6bdf4263cca264c00e0c182f2e46e9aa7c1d"
   },
-  "hash_scope": "Unchanged video/signal identities are inherited from the execution snapshot. Current metadata/package hashes incorporate the explicitly recorded metadata-only amendment when present; no full dataset rehash was performed. This sanitized JSON is not byte-identical to the internal execution manifest.",
-  "prepared_archives": [
-    {
-      "name": "KR-rPPG_v1.0_metadata.zip",
-      "member_count": 4,
-      "size_bytes": 8948
-    },
+  "participant_archives": [
     {
       "name": "KR-rPPG_v1.0_p001-p030.zip",
       "member_count": 714,
-      "size_bytes": 3549118787
+      "size_bytes": 3549118787,
+      "sha256": "165055924e258bdd3affb987fab450c61820612b931b63e4b54f00830b64335b"
     },
     {
       "name": "KR-rPPG_v1.0_p031-p060.zip",
       "member_count": 702,
-      "size_bytes": 3513145874
+      "size_bytes": 3513145874,
+      "sha256": "49ef9a1c337c57215d119f9ca4d94eaf18df9da01e0682a9887423ddb0548d7c"
     },
     {
       "name": "KR-rPPG_v1.0_p061-p090.zip",
       "member_count": 714,
-      "size_bytes": 3591152186
+      "size_bytes": 3591152186,
+      "sha256": "10d8ccd06fb71d11c0df38fac249ab358fabc7f0b708c6af7bb3abea45651a8a"
     },
     {
       "name": "KR-rPPG_v1.0_p091-p120.zip",
       "member_count": 714,
-      "size_bytes": 3570544898
+      "size_bytes": 3570544898,
+      "sha256": "f718673018e70fd44ca37284b052d50a44c64266861d07950c6d0d488579a0d9"
     },
     {
       "name": "KR-rPPG_v1.0_p121-p150.zip",
       "member_count": 708,
-      "size_bytes": 3641761672
+      "size_bytes": 3641761672,
+      "sha256": "a2792a1f76b2d40e2e76bdecc3cb020ec122e5185eb12139f7a7b3bd2380b54e"
     },
     {
       "name": "KR-rPPG_v1.0_p151-p180.zip",
       "member_count": 702,
-      "size_bytes": 3494637861
+      "size_bytes": 3494637861,
+      "sha256": "9ca8bd4b3abc34a07e750246d476b691978864a8aa4b6ec2a3a0adcf11165558"
     },
     {
       "name": "KR-rPPG_v1.0_p181-p210.zip",
       "member_count": 696,
-      "size_bytes": 3490295540
+      "size_bytes": 3490295540,
+      "sha256": "216e8a99e8a25974dee165e9d91535c97070901bfe28b8bf40ed4c6ca8723205"
     },
     {
       "name": "KR-rPPG_v1.0_p211-p240.zip",
       "member_count": 714,
-      "size_bytes": 3579000086
+      "size_bytes": 3579000086,
+      "sha256": "496357710fadcbc1efaa9bf218357af460b853ccb820814b97beb76634c54e3a"
     },
     {
       "name": "KR-rPPG_v1.0_p241-p270.zip",
       "member_count": 714,
-      "size_bytes": 3534777705
+      "size_bytes": 3534777705,
+      "sha256": "75657c472e2b11a677dfa578080489cb0858487ae111cca291db5864d7e15a16"
     },
     {
       "name": "KR-rPPG_v1.0_p271-p296.zip",
       "member_count": 618,
-      "size_bytes": 3108706141
+      "size_bytes": 3108706141,
+      "sha256": "9e29cb38dec019d366844e583289535418988f05b296feccab979f4539d20057"
     }
   ],
+  "participant_table": {
+    "columns": [
+      "participant_key",
+      "site",
+      "age",
+      "sex",
+      "height",
+      "weight",
+      "bmi",
+      "hr_rest",
+      "sbp",
+      "dbp",
+      "makeup",
+      "glasses",
+      "accessories"
+    ],
+    "note": "One row per participant; one linkage key and 12 attributes reported as values or inclusive ranges so that every combination of the 12 attributes is shared by at least three participants (k = 3). Not read by the benchmark."
+  },
+  "verification": {
+    "participant_archives": "all 10 archives match SHA256SUMS.txt (sha256sum -c)",
+    "extracted_tree": "the 6,996 session files of both extracted trees (24-column and k=3 releases) match the SHA-256 values of MANIFEST.csv",
+    "benchmark_reference": "the SHA-256 of all 1,166 BVP_synchronized.csv files equals bvp_file_sha256 in reference_hr.csv"
+  },
   "remote_identity": {
     "verified": false,
     "record_api_url": "https://zenodo.org/api/records/23597165",
-    "last_check_utc": "2026-10-26T03:02:36.203705+00:00",
-    "observed_http_status": 500,
-    "outcome": "The recorded remote API request returned HTTP500. The remote record contents and downloadable bytes have not been verified against this local snapshot."
+    "last_check_utc": "2026-12-01T12:51:55Z",
+    "observed_http_status": 404,
+    "outcome": "The Zenodo record is not public yet; downloadable bytes have not been compared with the local release."
   },
   "release_verification": {
     "entrypoint": "python -m krrppg_release verify --release-root \"$KR_RPPG_ROOT\" --workers 8",
@@ -152,12 +161,5 @@
       "description": "External contact waveforms, videos and fixed external-trained weights follow their respective access terms. The public release-based benchmark does not imply that every external weight has a public download."
     }
   ],
-  "excluded_from_template": "Host absolute paths, manuscript paths/hashes, private participant identifiers or mappings, and private exception-register paths are omitted.",
-  "metadata_amendment": {
-    "date": "2026-10-27",
-    "field": "other_comorbidity_count",
-    "rule": "0 remains 0; positive values become 1; missingness preserved",
-    "scope": "metadata only; no video, signal, split or evaluation-protocol changes",
-    "original_execution_manifest_preserved": true
-  }
+  "excluded_from_template": "Host absolute paths, manuscript paths/hashes, private participant identifiers or mappings, and private exception-register paths are omitted."
 }

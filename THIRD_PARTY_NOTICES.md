@@ -26,7 +26,7 @@
 | MMPD | Academic use only, signed release agreement; commercial use banned |
 | UBFC-Phys | Research use; see the dataset site |
 
-Font files are not redistributed; `analysis/figure3/make_figure3.py` uses matplotlib's default fonts.
+Font files are not redistributed; `analysis/release_figures/render_figure3.py` uses DejaVu Sans, which ships with matplotlib.
 
 ## MIT licence text
 

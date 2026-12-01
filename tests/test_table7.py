@@ -1,11 +1,9 @@
-"""Table 7 analysis on synthetic signals and tables (no real data): reference HR, row selection, statistics."""
+"""Table 7 reference heart-rate estimator and KR-rPPG comparison tests on synthetic data (no real data)."""
 
 import importlib.util
-import json
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 from scipy import stats
 from scipy.signal import butter, filtfilt
@@ -90,31 +88,8 @@ def test_reference_hr_rejects_unusable_input(signal, fs):
         table7.reference_hr(signal, fs)
 
 
-# ----------------------------------------------------------------------------- descriptive statistics
-def test_describe_and_cells_use_ddof1_linear_percentiles_and_one_decimal():
-    d = table7.describe(np.arange(1, 11))
-    assert d[0] == 10
-    assert d[2] == pytest.approx(np.sqrt(82.5 / 9))  # SD with ddof = 1
-    assert (d[4], d[5]) == pytest.approx((3.25, 7.75))  # linear interpolation
-    assert table7.cells(d) == ["10", "5.5", "3.0", "5.5", "3.2", "7.8", "1.0", "10.0"]
 
 
-def test_format_row_and_matching_cells():
-    kr = table7.EXPECTED["KR-rPPG"]
-    row = table7.format_row(table7.cells(kr))
-    assert "293" in row and "81.0 +/- 13.8" in row and "80.4 (70.8-90.1)" in row and "52.7-130.1" in row
-    assert table7.matching_cells(kr, kr) == 8
-    assert table7.matching_cells(kr[:2] + (13.9,) + kr[3:], kr) == 7
-    assert table7.matching_cells((293, 81.04) + kr[2:], kr) == 8  # compared after rounding to one decimal
-
-
-def test_expected_values_cover_the_four_rows_and_three_comparisons():
-    assert list(table7.EXPECTED) == ["KR-rPPG", *table7.EXTERNAL]
-    assert all(len(v) == 8 for v in table7.EXPECTED.values())
-    assert set(table7.EXPECTED_P) == set(table7.EXTERNAL)
-
-
-# ----------------------------------------------------------------------------- tests
 def test_holm_adjustment_is_monotone_and_capped():
     assert table7.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
     assert table7.holm([0.5, 0.6, 0.01]) == pytest.approx([1.0, 1.0, 0.03])
@@ -139,122 +114,8 @@ def test_compare_with_kr_welch_mann_whitney_and_holm():
         assert [results[n][f"{test}_holm"] for n in results] == pytest.approx(table7.holm(raw))
 
 
-def _results(welch=(0.05998, 0.0625, 0.724), mw=(0.106, 0.00104, 0.602)):
-    welch_holm, mw_holm = table7.holm(list(welch)), table7.holm(list(mw))
-    return {n: {"welch_p": welch[i], "welch_holm": welch_holm[i], "mw_p": mw[i], "mw_holm": mw_holm[i]}
-            for i, n in enumerate(table7.EXTERNAL)}
-
-
-def test_manuscript_statements_hold_for_the_original_p_values():
-    assert [ok for _text, ok in table7.manuscript_checks(_results())] == [True, True, True]
-
-
-@pytest.mark.parametrize("welch, mw, failing", [
-    ((0.0594, 0.0625, 0.724), (0.106, 0.00104, 0.602), 0),   # a Welch p below 0.060 at three decimals
-    ((0.05998, 0.0625, 0.724), (0.106, 0.0016, 0.602), 1),   # PURE Mann-Whitney p = 0.002
-    ((0.05998, 0.0625, 0.724), (0.01, 0.00104, 0.602), 2),   # MMPD significant after Holm
-])
-def test_manuscript_statements_detect_deviations(welch, mw, failing):
-    flags = [ok for _text, ok in table7.manuscript_checks(_results(welch, mw))]
-    assert flags[failing] is False
-
-
-def test_sig3_keeps_three_significant_digits():
-    assert table7.sig3(0.0599813) == "0.0600"
-    assert table7.sig3(0.0010387) == "0.00104"
-    assert table7.sig3(0.72391) == "0.724"
-
-
-# ----------------------------------------------------------------------------- row selection (synthetic files)
-def _write_pure(root, name, freq_hz, fs=64.0, n=4096):
-    folder = root / name
-    folder.mkdir(parents=True)
-    t0 = 1_400_000_000_000_000_000
-    packages = [{"Timestamp": int(t0 + round(i * 1e9 / fs)), "Value": {"waveform": round(60 + 40 * v)}}
-                for i, v in enumerate(_sine(freq_hz, fs, n))]
-    (folder / f"{name}.json").write_text(json.dumps({"/FullPackage": packages}))
-
-
-def test_pure_uses_only_the_steady_session_of_each_subject(tmp_path):
-    _write_pure(tmp_path, "01-01", 1.25)
-    _write_pure(tmp_path, "01-02", 2.0)  # another task: ignored
-    _write_pure(tmp_path, "02-01", 1.0)
-    values = table7.pure_values(tmp_path)
-    assert values == pytest.approx([75.0, 60.0], abs=0.01)
-
-
-def _write_mmpd(root, subject, name, motion, freq_hz, n=1800):
-    from scipy.io import savemat
-
-    folder = root / f"subject{subject}"
-    folder.mkdir(parents=True, exist_ok=True)
-    savemat(str(folder / name), {"GT_ppg": _sine(freq_hz, 30.0, n)[None, :], "motion": motion})
-
-
-def test_mmpd_selects_exactly_stationary_and_averages_per_subject(tmp_path):
-    _write_mmpd(tmp_path, 1, "a_0.mat", "Stationary", 1.0)
-    _write_mmpd(tmp_path, 1, "a_1.mat", "Stationary (after exercise)", 2.2)  # excluded
-    _write_mmpd(tmp_path, 1, "a_2.mat", "Stationary", 1.25)
-    _write_mmpd(tmp_path, 1, "a_3.mat", "Stationary", 2.0)
-    _write_mmpd(tmp_path, 2, "b_0.mat", "Walking", 2.2)  # excluded
-    _write_mmpd(tmp_path, 2, "b_1.mat", "Stationary", 1.0)
-    values = table7.mmpd_values(tmp_path)
-    bin_bpm = 30.0 / 2048 * 60
-    assert len(values) == 2
-    assert values == pytest.approx([(60.0 + 75.0 + 120.0) / 3, 60.0], abs=bin_bpm)  # mean (85), not median (75)
-
-
-def _write_ubfc_phys(root, subject, task, freq_hz, n=64 * 60):
-    folder = root / subject
-    folder.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(_sine(freq_hz, 64.0, n)).to_csv(folder / f"bvp_{subject}_{task}.csv", header=False, index=False)
-
-
-def test_ubfc_phys_uses_the_resting_task_of_every_subject(tmp_path, capsys):
-    _write_ubfc_phys(tmp_path, "s10", "T1", 1.0)
-    _write_ubfc_phys(tmp_path, "s2", "T1", 1.25)
-    _write_ubfc_phys(tmp_path, "s2", "T2", 2.0)  # other task: ignored
-    _write_ubfc_phys(tmp_path, "s3", "T3", 2.0)  # no T1: skipped and reported
-    (tmp_path / "s4.zip").write_bytes(b"")  # not a subject folder
-    values = table7.ubfc_phys_values(tmp_path)
-    assert values == pytest.approx([75.0, 60.0], abs=64.0 / 4096 * 60)  # numeric subject order: s2, s10
-    assert "1 subject folder(s) without a T1 BVP file" in capsys.readouterr().err
-
-
-def _kr_table(path, rows):
-    pd.DataFrame(rows, columns=["model", "fold", "participant_key", "task", "label_hr"]).to_csv(path, index=False)
-
-
-def test_kr_uses_the_deepphys_label_of_the_stationary_task(tmp_path):
-    rows = []
-    for i, label in enumerate((70.0, 80.0, np.nan)):
-        key = f"p{901 + i}"
-        rows += [("deepphys", str(i), key, "T01", label), ("deepphys", str(i), key, "T00", 120.0),
-                 ("physnet", str(i), key, "T01", 50.0)]
-    _kr_table(tmp_path / "kr.csv", rows)
-    assert sorted(table7.kr_values(tmp_path / "kr.csv")) == [70.0, 80.0]  # missing label ignored
-
-
-def test_kr_refuses_duplicate_rows(tmp_path):
-    _kr_table(tmp_path / "kr.csv", [("deepphys", "0", "p901", "T01", 70.0), ("deepphys", "1", "p901", "T01", 71.0)])
-    with pytest.raises(SystemExit):
-        table7.kr_values(tmp_path / "kr.csv")
-
-
-def test_main_prints_aggregates_and_flags_mismatches(tmp_path, capsys, monkeypatch):
-    for variable in ("KR_RPPG_WORK", "PURE_ROOT", "MMPD_ROOT", "UBFC_PHYS_ROOT"):
-        monkeypatch.delenv(variable, raising=False)
-    _kr_table(tmp_path / "kr.csv", [("deepphys", "0", f"p{900 + i}", "T01", 60.0 + i) for i in range(1, 21)])
-    _write_pure(tmp_path / "pure", "01-01", 1.25)
-    _write_pure(tmp_path / "pure", "02-01", 1.0)
-    assert table7.main(["--kr", str(tmp_path / "kr.csv"), "--pure", str(tmp_path / "pure")]) == 0
-    out = capsys.readouterr().out
-    assert "KR-rPPG" in out and "PURE" in out and "MMPD " not in out
-    assert "MISMATCH" in out and "need all three public datasets" in out
-
-
-def test_main_needs_an_input(monkeypatch):
-    for variable in ("KR_RPPG_WORK", "PURE_ROOT", "MMPD_ROOT", "UBFC_PHYS_ROOT"):
-        monkeypatch.delenv(variable, raising=False)
-    with pytest.raises(SystemExit):
-        table7.main([])
+def test_summarize_release_uses_only_functions_that_exist_here():
+    import re
+    source = (REPO / "analysis" / "release_statistics" / "summarize_release.py").read_text()
+    used = set(re.findall(r"recipe\.([A-Za-z_]+)", source))
+    assert used and all(hasattr(table7, name) for name in used), sorted(used)

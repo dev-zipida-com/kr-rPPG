@@ -125,3 +125,15 @@ def test_published_results_hold_no_absolute_paths():
         text = path.read_text(encoding="utf-8")
         found = [marker for marker in ("/mnt/", "/home/", "/tmp/", "/Users/", ":\\") if marker in text]
         assert not found, (path.name, found)
+
+
+def test_release_identity_is_internally_consistent():
+    import json
+    identity = json.loads((REPO / "protocol" / "release_identity.json").read_text(encoding="utf-8"))
+    session_files = identity["session_files"]
+    assert session_files["count"] == 6 * identity["released_sessions"] == 6996
+    assert len(session_files["files_per_session"]) == 6
+    assert sum(a["member_count"] for a in identity["participant_archives"]) == session_files["count"]
+    assert sum(identity["task_counts"].values()) == identity["released_sessions"]
+    assert re.fullmatch(r"[0-9a-f]{64}", session_files["digest_sha256"])
+    assert len(identity["participant_table"]["columns"]) == 13
