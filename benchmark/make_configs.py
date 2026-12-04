@@ -97,6 +97,19 @@ UBFC_PHYS_EXCLUSION_LIST = [
 
 # Existing external-training checkpoints retain their documented validation selection.
 MMPD_EPOCHS = {"physnet": 5, "physformer": 4, "deepphys": 5, "tscan": 9, "efficientphys": 9}
+# UBFC-Phys-trained checkpoints (one per architecture, seed 100) from an earlier training run with its own trainer
+# (not part of this repository): UBFC-Phys task T1, the 27 training and 6 validation sessions whose contact BVP agreed
+# with a POS signal, BVP labels shifted by one constant lag per recording, 30 epochs (PhysFormer 10), epoch of minimum
+# validation loss (PhysFormer: minimum validation heart-rate RMSE). Zero-based epoch of each checkpoint.
+UBFC_PHYS_EPOCHS = {"physnet": 7, "physformer": 5, "deepphys": 18, "tscan": 21, "efficientphys": 8}
+# Model settings of that training run where they differ from ARCH. Dropout is inactive at test time; the TS-CAN
+# temporal-shift depth and the PhysFormer gra_sharp change the outputs.
+UBFC_PHYS_MODEL: Dict[str, dict] = {
+    "physnet": {"DROP_RATE": 0.2},
+    "physformer": {"PHYSFORMER": {"GRA_SHARP": 2.0}},
+    "tscan": {"TSCAN": {"FRAME_DEPTH": 10}},
+    "efficientphys": {"DROP_RATE": 0.2},
+}
 # Official rPPG-Toolbox checkpoints (final_model_release/ at upstream commit b7500b8), linked not re-hosted.
 UPSTREAM_WEIGHTS = {
     "pure": {"physnet": "PURE_PhysNet_DiffNormalized.pth", "physformer": "PURE_PhysFormer_DiffNormalized.pth",
@@ -291,10 +304,33 @@ def mmpd_to_kr_configs() -> Dict[str, dict]:
     return out
 
 
+def merged(base_section: dict, override: dict) -> dict:
+    """Copy of base_section with the nested keys of override replaced."""
+    out = copy.deepcopy(base_section)
+    for key, value in override.items():
+        out[key] = merged(out.get(key, {}), value) if isinstance(value, dict) else value
+    return out
+
+
+def ubfc_phys_to_kr_configs() -> Dict[str, dict]:
+    """The five fixed UBFC-Phys-trained checkpoints tested on all KR sessions (no training config: the training
+    run used a different trainer; see UBFC_PHYS_EPOCHS)."""
+    out = {}
+    for model in MODELS:
+        cache = EXTERNAL_TO_KR_CACHE.get(model, ARCH[model]["CACHE"])
+        test = data_section("kr", cache, data_format=ARCH[model]["DATA_FORMAT"])
+        name = f"Pilot20261004_P2_{model}_s100_Epoch{UBFC_PHYS_EPOCHS[model]}"
+        path = f"${{KR_RPPG_CHECKPOINTS}}/ubfc_phys_trained/{model}/{name}.pth"
+        cfg = test_only(model, test, path, f"${{KR_RPPG_WORK}}/runs/ubfc_phys_to_kr/{model}")
+        cfg["MODEL"] = merged(cfg["MODEL"], UBFC_PHYS_MODEL.get(model, {}))
+        out[f"ubfc_phys_to_kr/{model}.yaml"] = cfg
+    return out
+
+
 def all_configs() -> Dict[str, dict]:
     out: Dict[str, dict] = {}
     for family in (preprocess_configs, kr_kfold_configs, kr_to_external_configs, external_to_kr_configs,
-                   mmpd_to_kr_configs):
+                   mmpd_to_kr_configs, ubfc_phys_to_kr_configs):
         out.update(family())
     return out
 

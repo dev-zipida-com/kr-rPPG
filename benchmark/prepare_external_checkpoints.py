@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the 15 external checkpoints and optionally create their configured aliases."""
+"""Verify the 20 external checkpoints behind Table 8 and optionally create their configured aliases."""
 import argparse
 import csv
 import hashlib
@@ -11,7 +11,7 @@ import re
 import yaml
 
 MODELS = {'physnet', 'physformer', 'deepphys', 'tscan', 'efficientphys'}
-SOURCES = {'PURE': 'pure', 'UBFC-rPPG': 'ubfc_rppg', 'MMPD': 'mmpd'}
+SOURCES = {'PURE': 'pure', 'UBFC-rPPG': 'ubfc_rppg', 'MMPD': 'mmpd', 'UBFC-Phys': 'ubfc_phys'}
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,7 +29,7 @@ def manifest_rows(path):
                 if row['training_dataset'] != 'kr_rppg_release']
     expected = {(source, model) for source in SOURCES.values() for model in MODELS}
     if len(rows) != len(expected) or {(r['training_dataset'], r['model']) for r in rows} != expected:
-        raise ValueError('Manifest must contain exactly three external datasets by five models')
+        raise ValueError('Manifest must contain exactly four external datasets by five models')
     for row in rows:
         alias = PurePosixPath(row['alias'])
         if alias.is_absolute() or '..' in alias.parts or str(alias) != row['alias']:
@@ -58,8 +58,15 @@ def legacy_sources(path, rows):
             checkpoint = path.parent / checkpoint
         result[expected[key]] = checkpoint
     if set(result) != {row['alias'] for row in rows}:
-        raise ValueError('Legacy inventory does not provide all 15 manifest checkpoints')
+        raise ValueError('Legacy inventory does not provide all 20 manifest checkpoints')
     return result
+
+
+def config_path(source, model):
+    """Evaluation config of one external-trained checkpoint on KR-rPPG."""
+    config_rel = (f'mmpd_to_kr/eval/{model}.yaml' if source == 'mmpd'
+                  else f'{source}_to_kr/{model}.yaml')
+    return ROOT / 'benchmark/configs' / config_rel
 
 
 def prepare(args):
@@ -69,9 +76,7 @@ def prepare(args):
     records = []
     for row in rows:
         source, model = row['training_dataset'], row['model']
-        config_rel = (f'mmpd_to_kr/eval/{model}.yaml' if source == 'mmpd'
-                      else f'{source}_to_kr/{model}.yaml')
-        config = ROOT / 'benchmark/configs' / config_rel
+        config = config_path(source, model)
         cfg = yaml.safe_load(config.read_text())
         config_alias = cfg['INFERENCE']['MODEL_PATH'].replace('${RPPG_TOOLBOX_WEIGHTS}/', 'upstream/')
         config_alias = config_alias.replace('${KR_RPPG_CHECKPOINTS}/', '')

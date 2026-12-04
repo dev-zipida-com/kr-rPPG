@@ -1,0 +1,83 @@
+{
+  "methods": {
+    "kr": "Full released T01 BVP via protocol/reference_hr.csv:table7_reference_hr; no skip or common benchmark trim",
+    "external_estimator": "Order-1 Butterworth 0.75-2.5 Hz, filtfilt, no detrending; whole waveform periodogram nfft next power of two, detrend=False; maximum in inclusive band times 60",
+    "selection": "PURE steady session 01; MMPD motion exactly Stationary, recording HR averaged per subject; UBFC-Phys all resting T1",
+    "tests": "Two-sided Welch t-test and Mann-Whitney U; Holm across three KR-versus-external comparisons separately within each test family",
+    "description": "Sample SD ddof=1; numpy linear percentile interpolation"
+  },
+  "rows": {
+    "KR-rPPG": {
+      "n": 293,
+      "mean": 81.06560300234642,
+      "sd": 13.782472267651054,
+      "median": 80.419921875,
+      "q1": 71.19140625,
+      "q3": 90.087890625,
+      "min": 52.734375,
+      "max": 130.078125
+    },
+    "PURE": {
+      "n": 10,
+      "mean": 65.15670538303351,
+      "sd": 23.467177582389017,
+      "median": 61.22023854190528,
+      "q1": 48.63679401788903,
+      "q3": 68.01242981233568,
+      "min": 45.44345584642625,
+      "max": 124.43808986812367
+    },
+    "MMPD": {
+      "n": 33,
+      "mean": 76.75115411931819,
+      "sd": 11.654894858569246,
+      "median": 75.5859375,
+      "q1": 70.5322265625,
+      "q3": 82.8369140625,
+      "min": 50.9765625,
+      "max": 105.6884765625
+    },
+    "UBFC-Phys": {
+      "n": 56,
+      "mean": 81.65457589285714,
+      "sd": 13.118581925981216,
+      "median": 81.6796875,
+      "q1": 72.01171875,
+      "q3": 93.046875,
+      "min": 54.140625,
+      "max": 106.171875
+    }
+  },
+  "comparisons": {
+    "MMPD": {
+      "welch_p": 0.05456281341503932,
+      "welch_holm": 0.16368844024511794,
+      "mw_p": 0.0961457089109855,
+      "mw_holm": 0.192291417821971
+    },
+    "PURE": {
+      "welch_p": 0.061198870935793216,
+      "welch_holm": 0.16368844024511794,
+      "mw_p": 0.0009358188937126459,
+      "mw_holm": 0.0028074566811379376
+    },
+    "UBFC-Phys": {
+      "welch_p": 0.7609251001620401,
+      "welch_holm": 0.7609251001620401,
+      "mw_p": 0.641066634748096,
+      "mw_holm": 0.641066634748096
+    }
+  },
+  "selection_counts": {
+    "KR-rPPG_T01": 293,
+    "PURE_steady": 10,
+    "MMPD_all_files": 655,
+    "MMPD_stationary_recordings": 131,
+    "MMPD_subjects": 33,
+    "UBFC_Phys_T1": 56
+  },
+  "interpretation_flags": {
+    "all_welch_p_ge_0_05": true,
+    "pure_mwu_holm_below_0_05": true
+  }
+}

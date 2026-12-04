@@ -57,37 +57,117 @@ def count_pct(n: int, total: int) -> dict:
     return {"n": int(n), "denominator": int(total), "percent": float(100 * n / total)}
 
 
+ANALYSIS_PROTOCOL = Path(__file__).resolve().parents[2] / "protocol" / "analysis_protocol.json"
+NOMINAL_FPS = 30.0
+GAP_PERIODS = 1.5
+FRAME_DROP_METHOD = (
+    "Estimated from released frames_timestamp.csv only, at the nominal 30 fps frame period T=1/30 s: an inter-frame "
+    "interval dt > 1.5*T is a gap and contributes rint(dt/T)-1 dropped frames; nonpositive intervals are not drops. "
+    "Session rate = estimated_dropped_frames / (n_frames + estimated_dropped_frames); the headline rate is the "
+    "equal-weight mean of session rates, with the pooled rate reported separately. Timestamp gaps cannot separate "
+    "camera drops from capture stalls; historical synchronization NaN rows are not used")
+
+
+def estimate_frame_drops(timestamps, fps: float = NOMINAL_FPS, gap_periods: float = GAP_PERIODS) -> dict:
+    """Frames missing from one session, inferred from gaps between consecutive released timestamps (seconds)."""
+    ts = np.asarray(timestamps, dtype=float)
+    if not len(ts):
+        raise ValueError("Frame-drop estimate needs timestamps; got no timestamps")
+    if not np.isfinite(ts).all():
+        raise ValueError("Frame-drop estimate received nonfinite timestamps")
+    period = 1 / fps
+    dt = np.diff(ts)
+    gaps = dt[dt > gap_periods * period]
+    dropped = int((np.rint(gaps / period) - 1).sum())
+    return {"frame_gap_intervals": len(gaps), "estimated_dropped_frames": dropped,
+            "estimated_drop_rate": dropped / (len(ts) + dropped)}
+
+
+def summarize_frame_drops(m: pd.DataFrame) -> dict:
+    dropped = int(m.estimated_dropped_frames.sum())
+    return {"mean_of_session_drop_rates_percent": float(100 * m.estimated_drop_rate.mean()),
+            "median_session_drop_rate_percent": float(100 * m.estimated_drop_rate.median()),
+            "max_session_drop_rate_percent": float(100 * m.estimated_drop_rate.max()),
+            "pooled_drop_rate_percent": float(100 * dropped / (int(m.n_frames.sum()) + dropped)),
+            "sessions_without_drops": count_pct(int(m.estimated_dropped_frames.eq(0).sum()), len(m)),
+            "estimated_dropped_frames_total": dropped,
+            "frame_gap_intervals_total": int(m.frame_gap_intervals.sum())}
+
+
+# Released participants.csv: age and the body/vital measurements are inclusive intervals "L-U" or single values.
+RELEASED_COLUMNS = ["participant_key", "site", "age", "sex", "height", "weight", "bmi", "hr_rest", "sbp", "dbp",
+                    "makeup", "glasses", "accessories"]
+INTERVAL_VARIABLES = ["age", "height", "weight", "bmi", "hr_rest", "sbp", "dbp"]
+APPEARANCE_INDICATORS = ["makeup", "glasses", "accessories"]
+AGE_SPLIT_YEARS = 60
+_NUMBER = r"\d+(?:\.\d+)?"
+_INTERVAL = re.compile(rf"({_NUMBER})(?:-({_NUMBER}))?")
+
+
+def interval_bounds(value) -> tuple:
+    """(lower, upper) of a released value: inclusive interval "L-U" or a single number; blank gives (nan, nan)."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return np.nan, np.nan
+    if isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, bool):
+        return float(value), float(value)
+    match = _INTERVAL.fullmatch(str(value).strip())
+    if not match:
+        raise ValueError(f"Not a released interval or number: {value!r}")
+    low = float(match.group(1))
+    high = float(match.group(2)) if match.group(2) is not None else low
+    if high < low:
+        raise ValueError(f"Released interval has its upper bound below its lower bound: {value!r}")
+    return low, high
+
+
+def age_group(value) -> str:
+    """'lt60' when the released age interval lies wholly below 60 years, 'ge60' when wholly at or above 60."""
+    low, high = interval_bounds(value)
+    if not np.isfinite(low):
+        raise ValueError("Released age is missing")
+    if high < AGE_SPLIT_YEARS:
+        return "lt60"
+    if low >= AGE_SPLIT_YEARS:
+        return "ge60"
+    raise ValueError(f"Released age interval spans 60: {value!r}")
+
+
 def make_metadata(p: pd.DataFrame, availability: pd.DataFrame, dictionary: pd.DataFrame) -> dict:
+    """Counts from the released participant table (no participant-level values in the result)."""
+    if list(p.columns) != RELEASED_COLUMNS:
+        raise ValueError(f"Expected the {len(RELEASED_COLUMNS)} columns of the released participants.csv "
+                         f"{RELEASED_COLUMNS}; got {list(p.columns)}")
     n = len(p)
-    missing = {c: int(p[c].notna().sum()) for c in p.columns}
+    observed = {c: int(p[c].notna().sum()) for c in p.columns}
     dictionary_availability = dict(zip(dictionary.variable, dictionary.availability_n_of_296.astype(int)))
-    if missing != dictionary_availability:
+    if observed != dictionary_availability:
         raise ValueError("Released dictionary availability differs from observed metadata")
-    any_comorbidity = (p.dm.eq(1) | p.htn.eq(1) | p.dyslipidemia.eq(1) | p.other_comorbidity_count.gt(0))
-    age_groups = pd.cut(p.age, [-np.inf, 49, 59, 69, 79, np.inf], labels=["<=49", "50-59", "60-69", "70-79", ">=80"])
-    clinical = {c: count_pct(int(p[c].eq(1).sum()), int(p[c].notna().sum())) for c in ["dm", "htn", "dyslipidemia", "ild"]}
-    clinical["any_comorbidity"] = count_pct(int(any_comorbidity.sum()), n)
-    bmi = p.bmi.dropna()
-    sensitivity = bmi[bmi < 100]
-    extreme = p.loc[p.bmi.ge(100), ["participant_key", "height", "weight", "bmi"]]
+    age_bounds = p.age.map(interval_bounds)
+    groups = p.age.map(age_group)
+    intervals = {}
+    for column in INTERVAL_VARIABLES:
+        present = p[column].dropna()
+        present.map(interval_bounds)  # validates every released value
+        n_intervals = int(present.astype(str).str.contains("-", regex=False).sum())
+        intervals[column] = {"available": len(present), "intervals": n_intervals,
+                             "single_values": len(present) - n_intervals}
     return {
         "participants": n, "columns": len(p.columns), "column_order": list(p.columns),
-        "methods": {"sd": "sample SD, ddof=1", "missingness": "nonmissing denominator for each variable; no imputation",
-                    "outliers": "All stored values are included in the primary summaries; no correction or exclusion",
-                    "any_comorbidity": "dm==1 OR htn==1 OR dyslipidemia==1 OR other_comorbidity_count>0; no separate ILD term",
-                    "other_comorbidity_count": "Legacy column name; binary presence indicator: 0=none, 1=at least one of the five specified conditions; missing values are not imputed",
-                    "bmi_sensitivity": "Descriptive sensitivity omitting stored BMI >=100 kg/m²; not the primary analysis and not a data correction",
-                    "quantiles": "numpy percentile, linear interpolation"},
-        "age": describe(p.age), "age_ge60": count_pct(int(p.age.ge(60).sum()), n),
-        "age_groups": {str(k): count_pct(int(v), n) for k, v in age_groups.value_counts(sort=False).items()},
-        "sex": {k: count_pct(v, n) for k, v in Counter(p.sex).items()},
-        "site": {k: count_pct(v, n) for k, v in Counter(p.site).items()},
-        "clinical_prevalence": clinical, "bmi_primary": describe(bmi),
-        "bmi_sensitivity_lt100": describe(sensitivity), "bmi_extreme_stored_records": extreme.to_dict(orient="records"),
-        "continuous_variables": {c: describe(p[c]) for c in ["age", "height", "weight", "bmi", "sbp", "dbp", "hr_rest", "hba1c", "fpg", "creatinine", "gfr", "ast", "alt"]},
-        "availability": missing, "dictionary_availability_matches": True,
-        "other_comorbidity_count_observed": sorted(int(x) for x in p.other_comorbidity_count.dropna().unique()),
-        "other_comorbidity_indicator_distribution": {str(int(k)): int(v) for k, v in p.other_comorbidity_count.dropna().value_counts().sort_index().items()},
+        "methods": {"schema": "released participants.csv; age and body/vital measurements are inclusive intervals "
+                              "'L-U' or single values",
+                    "age_groups": "upper bound <60 versus lower bound >=60 years; an interval spanning 60 is an error",
+                    "missingness": "nonmissing denominator for each variable; no imputation",
+                    "statistics": "counts and proportions only; interval-coded variables are not averaged"},
+        "age_range_years": {"lowest_lower_bound": float(min(b[0] for b in age_bounds)),
+                            "highest_upper_bound": float(max(b[1] for b in age_bounds))},
+        "age_groups": {"upper_bound_lt60": count_pct(int(groups.eq("lt60").sum()), n),
+                       "lower_bound_ge60": count_pct(int(groups.eq("ge60").sum()), n)},
+        "sex": {k: count_pct(v, n) for k, v in sorted(Counter(p.sex).items())},
+        "site": {k: count_pct(v, n) for k, v in sorted(Counter(p.site).items())},
+        "interval_variables": intervals,
+        "appearance_indicators": {c: count_pct(int(p[c].eq(1).sum()), int(p[c].notna().sum()))
+                                  for c in APPEARANCE_INDICATORS},
+        "availability": observed, "dictionary_availability_matches": True,
         "sessions_by_task": {f"T0{i}": int(availability[f"t0{i}_released"].sum()) for i in range(4)},
         "complete_four_task_participants": int(availability[[f"t0{i}_released" for i in range(4)]].eq(1).all(axis=1).sum()),
     }
@@ -121,7 +201,7 @@ def one_session(root: Path, ref: pd.Series, person: pd.Series, eligibility: pd.S
     dt = np.diff(frame.timestamp.to_numpy(dtype=float))
     return {
         "session": ref.session, "session_id": ref.session_id, "participant_key": ref.participant_key,
-        "task": ref.task, "fold": int(ref.fold), "site": person.site, "age": float(person.age),
+        "task": ref.task, "fold": int(ref.fold), "site": person.site, "age_group": age_group(person.age),
         "n_frames": len(frame), "video_frames_header": int(eligibility.video_frames_header),
         "bbox_rows": int(eligibility.bbox_rows), "common_eval_frames": int(ref.common_eval_frames),
         "benchmark_reference_hr": float(ref.reference_hr),
@@ -140,19 +220,27 @@ def one_session(root: Path, ref: pd.Series, person: pd.Series, eligibility: pd.S
         "intervals_gt1s": int((dt > 1).sum()), "nonpositive_timestamp_intervals": int((dt <= 0).sum()),
         "nonincreasing_frame_ids": int((np.diff(frame.frame.to_numpy()) <= 0).sum()),
         "mean_interval_outside5pct": int(abs(dt.mean() - 1 / 30) / (1 / 30) > 0.05),
+        **estimate_frame_drops(frame.timestamp.to_numpy(dtype=float)),
     }
+
+
+def compare_age_groups(t01: pd.DataFrame) -> dict:
+    """T01 session means of device HR and SpO2, released age interval <60 versus >=60 (two-sided Mann-Whitney U)."""
+    out = {}
+    for name in ["device_hr_mean", "spo2_mean"]:
+        valid = t01[["age_group", name]].dropna()
+        young, older = valid.loc[valid.age_group.eq("lt60"), name], valid.loc[valid.age_group.eq("ge60"), name]
+        if len(young) + len(older) != len(valid):
+            raise ValueError(f"Unknown age group in {sorted(set(valid.age_group))}")
+        mwu = stats.mannwhitneyu(young, older, alternative="two-sided", method="auto")
+        out[name] = {"n": len(valid), "age_lt60": describe(young), "age_ge60": describe(older),
+                     "mann_whitney_u": float(mwu.statistic), "mann_whitney_p": float(mwu.pvalue)}
+    return out
 
 
 def summarize_signals(m: pd.DataFrame) -> dict:
     t01 = m[m.task.eq("T01")]
-    ages = {}
-    for name in ["device_hr_mean", "spo2_mean"]:
-        valid = t01[["age", name]].dropna()
-        young, older = valid.loc[valid.age < 60, name], valid.loc[valid.age >= 60, name]
-        spearman = stats.spearmanr(valid.age, valid[name])
-        mwu = stats.mannwhitneyu(young, older, alternative="two-sided", method="auto")
-        ages[name] = {"n": len(valid), "spearman_r": float(spearman.statistic), "spearman_p": float(spearman.pvalue),
-                      "age_lt60": describe(young), "age_ge60": describe(older), "mann_whitney_u": float(mwu.statistic), "mann_whitney_p": float(mwu.pvalue)}
+    ages = compare_age_groups(t01)
     pivot = m.pivot(index="participant_key", columns="task", values="benchmark_reference_hr")
     complete = pivot.dropna(subset=["T00", "T01", "T02", "T03"])
     difference = complete.T00 - complete.T01
@@ -173,8 +261,8 @@ def summarize_signals(m: pd.DataFrame) -> dict:
             "physiology_reference": "P1 common-interval benchmark reference_hr, not Table7 reference and not device HR",
             "complete_tasks": "Participants with one released eligible session for all T00,T01,T02,T03",
             "paired_test": "two-sided scipy.stats.wilcoxon on complete participants; zero_method=wilcox, correction=False, method=auto",
-            "age_tests": "T01 per-session device HR and SpO2 means joined to released age; Spearman and two-sided Mann-Whitney U, method=auto; no multiplicity adjustment for the descriptive age checks",
-            "camera_frame_drop": "Not estimated. Historical synchronization NaN rows do not establish camera-drop rates. Timestamp intervals and frame ID resets are reported directly",
+            "age_tests": "T01 per-session device HR and SpO2 means by released age interval (upper bound <60 versus lower bound >=60); two-sided Mann-Whitney U, method=auto; no multiplicity adjustment for the descriptive age checks",
+            "camera_frame_drop": FRAME_DROP_METHOD,
         },
         "n_sessions": len(m), "n_frame_aligned_samples": int(m.n_frames.sum()),
         "bvp": {"n_nonfinite": int(m.bvp_nonfinite.sum()), "n_zero": int(m.bvp_zero.sum()), "n_127": int(m.bvp_127.sum()),
@@ -193,7 +281,9 @@ def summarize_signals(m: pd.DataFrame) -> dict:
                        "n_sessions_with_interval_gt1s": int(m.intervals_gt1s.gt(0).sum()), "max_interval_s": float(m.max_interval_s.max()),
                        "n_sessions_with_nonpositive_timestamp_intervals": int(m.nonpositive_timestamp_intervals.gt(0).sum()),
                        "n_sessions_with_nonincreasing_frame_ids": int(m.nonincreasing_frame_ids.gt(0).sum()),
-                       "anomalous_sessions": anomalous.to_dict(orient="records")},
+                       "n_anomalous_sessions": len(anomalous),
+                       "anomalous_sessions_note": "any of the four timestamp checks above; per-session values are in session_metrics.csv"},
+        "frame_drops": summarize_frame_drops(m),
         "bbox": {"short_sessions": int(m.bbox_rows.lt(m.n_frames).sum()), "missing_rows_relative_to_frames": int((m.n_frames - m.bbox_rows).clip(lower=0).sum()),
                  "note": "Counts do not establish positions of absent box rows; annotations do not limit benchmark frames"},
         "benchmark_reference_hr": {"all_sessions": describe(m.benchmark_reference_hr),
@@ -288,66 +378,112 @@ def table7(args, reference: pd.DataFrame, out: Path) -> dict:
                                      "pure_mwu_holm_below_0_05": comparisons["PURE"]["mw_holm"] < 0.05}}
 
 
-def before_after(metadata: dict, signal: dict, table: dict) -> pd.DataFrame:
+# Values printed in the data descriptor, revision R1.02 (all tracked changes accepted), that this script reproduces.
+R102_TABLE6_AVAILABILITY = {"participant_key": 296, "site": 296, "age": 296, "sex": 296, "height": 284,
+                            "weight": 287, "bmi": 284, "makeup": 255, "glasses": 234, "accessories": 245,
+                            "sbp": 283, "dbp": 283, "hr_rest": 283}
+R102_TABLE7 = {"KR-rPPG": ["293", "81.1", "13.8", "80.4", "71.2", "90.1", "52.7", "130.1"],
+               "MMPD": ["33", "76.8", "11.7", "75.6", "70.5", "82.8", "51.0", "105.7"],
+               "PURE": ["10", "65.2", "23.5", "61.2", "48.6", "68.0", "45.4", "124.4"],
+               "UBFC-Phys": ["56", "81.7", "13.1", "81.7", "72.0", "93.0", "54.1", "106.2"]}
+
+
+def display(value, fmt: str) -> str:
+    """value as printed in the manuscript: a format spec, or 'p<0.0001' for p values printed as '<0.0001'."""
+    if fmt == "p<0.0001":
+        return "<0.0001" if value < 1e-4 else f"{value:.4f}"
+    return format(value, fmt)
+
+
+def check_rows(items) -> pd.DataFrame:
+    """items: (location, quantity, printed value, reproduced value, format); one row per printed value."""
     rows = []
-    def add(location, metric, old, new, n, why, display=None):
-        rows.append({"location": location, "metric": metric, "before_manuscript": old,
-                     "after_unrounded": new, "after_display": display if display is not None else new,
-                     "denominator_or_n": n, "basis_or_change_reason": why})
-    add("Abstract/Table1/Background", "age_mean_sd", "63.8 +/- 12.0", f"{metadata['age']['mean']} +/- {metadata['age']['sd']}", 296, "released age", f"{metadata['age']['mean']:.1f} +/- {metadata['age']['sd']:.1f}")
-    for label, old in [("dm", 75.0), ("htn", 44.6), ("dyslipidemia", 37.2), ("any_comorbidity", 87.8)]:
-        val = metadata["clinical_prevalence"][label]
-        add("Table2", label + "_percent", old, val["percent"], val["denominator"], "released clinical snapshot; any_comorbidity definition unchanged", f"{val['n']}/{val['denominator']} ({val['percent']:.1f}%)")
-    for field, old in [("mean", 24.8), ("sd", 4.0)]:
-        add("Table2", "bmi_" + field, old, metadata["bmi_primary"][field], metadata["bmi_primary"]["n"], "all released BMI values included, including stored BMI155", f"{metadata['bmi_primary'][field]:.1f}")
-    for c, n in metadata["availability"].items():
-        add("Table6", c + "_available_n", n, n, 296, "matches released dictionary and observed nonmissing count")
-    add("Data integrity", "camera_frame_drop_rate_percent", 1.81, "not estimated", 1166, "historical n_nan_frames is not an established camera-drop definition")
-    add("Data integrity", "sessions_without_camera_drops_percent", 57.8, "not estimated", 1166, "report observed timestamp integrity instead")
-    ts = signal["timestamps"]
-    for field, old in [("mean_of_session_mean_intervals_ms", 33.41), ("sd_of_session_mean_intervals_ms", 1.32), ("n_sessions_mean_interval_outside5pct", 0)]:
-        add("Data integrity", field, old, ts[field], 1166, "released timestamp differences")
-    add("Data integrity", "bvp_invalid_missing_percent", "<0.70", 0, signal["n_frame_aligned_samples"], "endpoint now explicitly nonfinite released BVP values, not historical raw ADC saturation")
-    h = signal["t01_device_hr"]
-    add("Data integrity", "t01_device_hr_plausible_percent", 99.51, h["sample_plausibility_40_200"]["percent"], h["sample_plausibility_40_200"]["denominator"], "released frame-aligned device HR; inclusive40-200", f"{h['sample_plausibility_40_200']['percent']:.2f}")
-    for field, old in [("within_session_sd_median", 1.46), ("within_session_sd_mean", 1.72)]:
-        add("Data integrity", field, old, h[field], 293, "released device HR sample SD within session", f"{h[field]:.2f}")
-    for field, old in [("valid_windows", 99.2), ("sessions_ge95pct_valid", 96.1)]:
-        val = signal["bvp"][field]
-        add("Data integrity", "bvp_" + field + "_percent", old, val["percent"], val["denominator"], "unchanged8s peak detector", f"{val['percent']:.1f}")
-    val = signal["spo2"]["sample_plausibility_70_100"]
-    add("Data integrity", "spo2_plausible_percent", 99.9, val["percent"], val["denominator"], "released frame-aligned SpO2; inclusive70-100", f"{val['percent']:.1f}")
+    for location, quantity, printed, value, fmt in items:
+        shown = display(value, fmt)
+        rows.append({"location": location, "quantity": quantity, "manuscript_r102": printed, "reproduced": shown,
+                     "unrounded": value, "matches": shown == printed})
+    return pd.DataFrame(rows, columns=["location", "quantity", "manuscript_r102", "reproduced", "unrounded", "matches"])
+
+
+def manuscript_check(metadata: dict, signal: dict, table: dict) -> pd.DataFrame:
+    """Each R1.02 value that these release summaries reproduce, next to the reproduced value at the printed precision."""
+    items = []
+    age = metadata["age_range_years"]
+    items.append(("Table 1", "KR-rPPG age range (years)", "20–89",
+                  f"{age['lowest_lower_bound']:g}–{age['highest_upper_bound']:g}", "s"))
+    for key, label, n, pct in [("upper_bound_lt60", "Age upper bound <60", "96", "32.4"),
+                               ("lower_bound_ge60", "Age lower bound ≥60", "200", "67.6")]:
+        value = metadata["age_groups"][key]
+        items += [("Table 2", f"{label}, n", n, value["n"], "d"), ("Table 2", f"{label}, %", pct, value["percent"], ".1f")]
+    for code, label, n, pct in [("M", "Male", "173", "58.4"), ("F", "Female", "123", "41.6")]:
+        value = metadata["sex"][code]
+        items += [("Table 2", f"{label}, n", n, value["n"], "d"), ("Table 2", f"{label}, %", pct, value["percent"], ".1f")]
+    for variable, n in R102_TABLE6_AVAILABILITY.items():
+        items.append(("Table 6", f"{variable} available, n", str(n), metadata["availability"][variable], "d"))
     hr = signal["benchmark_reference_hr"]
-    add("Background/Usage", "sessions_reference_hr_ge90_n", 321, hr["sessions_ge90"]["n"], 1166, "new model-independent common-interval release BVP reference")
-    add("Background/Usage", "sessions_reference_hr_ge90_percent", 27.5, hr["sessions_ge90"]["percent"], 1166, "new model-independent common-interval release BVP reference", f"{hr['sessions_ge90']['percent']:.1f}")
-    old_tasks = {"T00": (84.9, 14.2), "T01": (80.9, 13.6), "T02": (80.5, 13.6), "T03": (81.2, 14.0)}
-    for task, (oldmean, oldsd) in old_tasks.items():
-        for field, old in [("mean", oldmean), ("sd", oldsd)]:
-            value = hr["by_task_complete_participants"][task][field]
-            add("Physiological plausibility", task + "_reference_hr_" + field, old, value, hr["complete_participants"], "new common-interval reference in complete four-task participants", f"{value:.1f}")
-    for field, old in [("mean", 4.1), ("sd", 4.3), ("wilcoxon_p", "<1e-39")]:
-        add("Physiological plausibility", "paired_t00_minus_t01_" + field, old, hr["paired_t00_minus_t01"][field], hr["complete_participants"], "same complete cohort; new reference")
-    spo = signal["spo2"]
-    for name, old, value, n in [("mean_spo2", 96.3, spo["mean_of_session_means"], 1166), ("site_C_mean_spo2", 95.9, spo["by_site"]["C"]["mean_of_session_mean_spo2"], 430), ("sites_AB_mean_spo2", 96.6, spo["sites_A_B_pooled_session_mean"], 736), ("site_C_sessions_any_below95_percent", 31.6, spo["by_site"]["C"]["sessions_any_spo2_below95"]["percent"], 430)]:
-        add("Physiological plausibility", name, old, value, n, "released frame-aligned SpO2; session weighting", f"{value:.1f}")
-    age_old = {"device_hr_mean": (-0.225, 0.0001, 84.1, 11.4, 78.8, 15.0, 0.002), "spo2_mean": (-0.211, 0.0003, 96.6, 1.4, 95.9, 1.7, "<0.0001")}
-    for endpoint, olds in age_old.items():
-        a = signal["age_associations_t01"][endpoint]
-        vals = [a["spearman_r"], a["spearman_p"], a["age_lt60"]["mean"], a["age_lt60"]["sd"], a["age_ge60"]["mean"], a["age_ge60"]["sd"], a["mann_whitney_p"]]
-        for field, old, value in zip(["spearman_r", "spearman_p", "lt60_mean", "lt60_sd", "ge60_mean", "ge60_sd", "mwu_p"], olds, vals):
-            add("Physiological plausibility", endpoint + "_age_" + field, old, value, 293, "released age and T01 device mean; preserved endpoint")
-    old_table = {"KR-rPPG": [293, 81.0, 13.8, 80.4, 70.8, 90.1, 52.7, 130.1], "MMPD": [33, 76.8, 11.7, 75.6, 70.5, 82.8, 51.0, 105.7], "PURE": [10, 65.2, 23.5, 61.2, 48.6, 68.0, 45.4, 124.4], "UBFC-Phys": [56, 81.7, 13.1, 81.7, 72.0, 93.0, 54.1, 106.2]}
-    for dataset, olds in old_table.items():
+    items += [("Background", "Participants", "296", metadata["participants"], "d"),
+              ("Background", "Released sessions", "1,166", signal["n_sessions"], ","),
+              ("Background", "Sessions with reference HR ≥90 bpm, n", "320", hr["sessions_ge90"]["n"], "d"),
+              ("Background", "Sessions with reference HR ≥90 bpm, %", "27.4", hr["sessions_ge90"]["percent"], ".1f")]
+    fd, ts, bvp, dev = signal["frame_drops"], signal["timestamps"], signal["bvp"], signal["t01_device_hr"]
+    spo2 = signal["spo2"]["sample_plausibility_70_100"]
+    items += [
+        ("Technical validation", "Mean frame-drop rate, %", "0.19", fd["mean_of_session_drop_rates_percent"], ".2f"),
+        ("Technical validation", "Sessions without dropped frames, %", "59.9", fd["sessions_without_drops"]["percent"], ".1f"),
+        ("Technical validation", "Mean inter-frame interval, ms", "33.41", ts["mean_of_session_mean_intervals_ms"], ".2f"),
+        ("Technical validation", "SD of session mean intervals, ms", "1.32", ts["sd_of_session_mean_intervals_ms"], ".2f"),
+        ("Technical validation", "Sessions with mean interval >5% from 1/30 s", "5", ts["n_sessions_mean_interval_outside5pct"], "d"),
+        ("Technical validation", "Released BVP samples, all finite", "2,174,321", signal["n_frame_aligned_samples"] - bvp["n_nonfinite"], ","),
+        ("Technical validation", "Nonfinite BVP samples", "0", bvp["n_nonfinite"], "d"),
+        ("Technical validation", "T01 device HR samples within 40–200 bpm, %", "99.51", dev["sample_plausibility_40_200"]["percent"], ".2f"),
+        ("Technical validation", "Within-session device HR SD, median, bpm", "1.46", dev["within_session_sd_median"], ".2f"),
+        ("Technical validation", "Within-session device HR SD, mean, bpm", "1.72", dev["within_session_sd_mean"], ".2f"),
+        ("Technical validation", "8-s BVP windows with valid peaks", "8,321", bvp["valid_windows"]["n"], ","),
+        ("Technical validation", "8-s BVP windows", "8,384", bvp["valid_windows"]["denominator"], ","),
+        ("Technical validation", "8-s BVP windows with valid peaks, %", "99.2", bvp["valid_windows"]["percent"], ".1f"),
+        ("Technical validation", "Sessions with valid peaks in ≥95% of windows, %", "96.1", bvp["sessions_ge95pct_valid"]["percent"], ".1f"),
+        ("Technical validation", "Frame-aligned SpO2 values within 70–100%", "2,174,321", spo2["n"], ","),
+        ("Technical validation", "Frame-aligned SpO2 values", "2,174,321", spo2["denominator"], ","),
+        ("Technical validation", "Participants with all four tasks", "282", hr["complete_participants"], "d")]
+    for task, mean, sd in [("T00", "84.8", "14.2"), ("T01", "80.9", "13.7"), ("T02", "80.3", "13.9"), ("T03", "81.1", "13.8")]:
+        value = hr["by_task_complete_participants"][task]
+        items += [("Technical validation", f"{task} reference HR, mean, bpm", mean, value["mean"], ".1f"),
+                  ("Technical validation", f"{task} reference HR, SD, bpm", sd, value["sd"], ".1f")]
+    paired = hr["paired_t00_minus_t01"]
+    items += [("Technical validation", "Paired T00−T01 difference, mean, bpm", "+3.9", paired["mean"], "+.1f"),
+              ("Technical validation", "Paired T00−T01 difference, SD, bpm", "4.0", paired["sd"], ".1f"),
+              ("Technical validation", "Paired T00−T01 Wilcoxon p", "4.3e-39", paired["wilcoxon_p"], ".1e")]
+    by_site = signal["spo2"]["by_site"]["C"]
+    items += [("Technical validation", "Mean SpO2 over sessions, %", "96.3", signal["spo2"]["mean_of_session_means"], ".1f"),
+              ("Technical validation", "Mean SpO2, site C, %", "95.9", by_site["mean_of_session_mean_spo2"], ".1f"),
+              ("Technical validation", "Mean SpO2, sites A and B, %", "96.6", signal["spo2"]["sites_A_B_pooled_session_mean"], ".1f"),
+              ("Technical validation", "Site C sessions with a SpO2 reading <95%, n", "136", by_site["sessions_any_spo2_below95"]["n"], "d"),
+              ("Technical validation", "Site C sessions", "430", by_site["n_sessions"], "d"),
+              ("Technical validation", "Site C sessions with a SpO2 reading <95%, %", "31.6", by_site["sessions_any_spo2_below95"]["percent"], ".1f")]
+    ages = signal["age_associations_t01"]
+    items += [("Technical validation", "T01 participants in the age comparison", "293", ages["device_hr_mean"]["n"], "d"),
+              ("Technical validation", "T01 participants aged ≥60", "200", ages["device_hr_mean"]["age_ge60"]["n"], "d"),
+              ("Technical validation", "T01 participants aged <60", "93", ages["device_hr_mean"]["age_lt60"]["n"], "d")]
+    for name, label, printed, p_fmt in [("device_hr_mean", "device HR, bpm", (("78.8", "15.0"), ("84.1", "11.4"), "0.002"), ".3f"),
+                                        ("spo2_mean", "SpO2, %", (("95.9", "1.7"), ("96.6", "1.4"), "<0.0001"), "p<0.0001")]:
+        a = ages[name]
+        for group, (mean, sd) in [("age_ge60", printed[0]), ("age_lt60", printed[1])]:
+            tag = "≥60" if group == "age_ge60" else "<60"
+            items += [("Technical validation", f"T01 {label}, aged {tag}, mean", mean, a[group]["mean"], ".1f"),
+                      ("Technical validation", f"T01 {label}, aged {tag}, SD", sd, a[group]["sd"], ".1f")]
+        items.append(("Technical validation", f"T01 {label}, Mann–Whitney p", printed[2], a["mann_whitney_p"], p_fmt))
+    fields = ["n", "mean", "sd", "median", "q1", "q3", "min", "max"]
+    for dataset, printed in R102_TABLE7.items():
         if dataset not in table["rows"]:
-            continue
-        for field, old in zip(["n", "mean", "sd", "median", "q1", "q3", "min", "max"], olds):
-            value = table["rows"][dataset][field]
-            add("Table7", dataset + "_" + field, old, value, table["rows"][dataset]["n"], "KR full-release BVP with Table7 estimator; external selection and estimator unchanged", value if field == "n" else f"{value:.1f}")
-    for field, old in [("welch_p", 0.0625), ("mw_p", 0.001), ("mw_holm", 0.003)]:
-        if "PURE" not in table["comparisons"]:
-            continue
-        add("Table7 comparison", "PURE_" + field, old, table["comparisons"]["PURE"][field], "293 vs10", "new KR Table7 reference; identical external subset")
-    return pd.DataFrame(rows)
+            continue  # --kr-only: no external Table 7 rows
+        for field, value in zip(fields, printed):
+            items.append(("Table 7", f"{dataset} {field}", value, table["rows"][dataset][field], "d" if field == "n" else ".1f"))
+    if table["comparisons"]:
+        welch_all = "yes" if all(c["welch_p"] >= 0.05 for c in table["comparisons"].values()) else "no"
+        items += [("Technical validation", "Welch p ≥0.05 for all three comparisons", "yes", welch_all, "s"),
+                  ("Technical validation", "KR-rPPG vs PURE Mann–Whitney p", "0.001", table["comparisons"]["PURE"]["mw_p"], ".3f"),
+                  ("Technical validation", "KR-rPPG vs PURE Mann–Whitney p, Holm", "0.003", table["comparisons"]["PURE"]["mw_holm"], ".3f")]
+    return check_rows(items)
 
 
 def parse_args(argv=None):
@@ -371,6 +507,11 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     if (out / "release_metadata_summary.json").exists() or (out / "session_metrics.csv").exists():
         raise FileExistsError("Summary outputs already exist; use a new output directory")
+    needed = [args.protocol_dir / name for name in ("reference_hr.csv", "eligibility_manifest.csv",
+                                                    "reference_hr_provenance.json")]
+    absent = [str(path) for path in needed + [ANALYSIS_PROTOCOL] if not path.is_file()]
+    if absent:
+        raise FileNotFoundError(f"Missing inputs (run analysis/release_statistics/build_reference_hr.py first): {absent}")
     inputs = []
     p = read_csv(args.release_root / "metadata/participants.csv", inputs)
     av = read_csv(args.release_root / "metadata/task_session_availability.csv", inputs)
@@ -399,20 +540,24 @@ def main(argv=None) -> None:
           "Release summary complete; computing external Table7 references", flush=True)
     table = table7(args, refs, out)
     save_json(out / "table7_results.json", table)
-    before_after(metadata, signal, table).to_csv(out / "before_after_values.csv", index=False)
+    check = manuscript_check(metadata, signal, table)
+    check.to_csv(out / "manuscript_r102_check.csv", index=False)
     save_json(out / "statistics_provenance.json", {
         "created_utc": datetime.now(timezone.utc).isoformat(), "script": str(Path(__file__).resolve()),
         "script_sha256": digest(Path(__file__).read_bytes()),
         "versions": {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__, "scipy": scipy.__version__},
-        "protocol_path": str(args.protocol_dir / "analysis_protocol.json"),
-        "protocol_sha256": digest((args.protocol_dir / "analysis_protocol.json").read_bytes()),
+        "protocol_path": str(ANALYSIS_PROTOCOL),
+        "protocol_sha256": digest(ANALYSIS_PROTOCOL.read_bytes()),
         "reference_provenance_sha256": digest((args.protocol_dir / "reference_hr_provenance.json").read_bytes()),
         "inputs": inputs, "output_sha256": {p.name: digest(p.read_bytes()) for p in sorted(out.iterdir()) if p.is_file()},
         "scope": ("KR metadata and signals from frozen released files; KR Table7 reference from P1; external inputs and comparisons omitted (--kr-only)" if args.kr_only else
                   "KR metadata and signals only from frozen released files; reference values from P1 release BVP calculation; external Table7 input provenance is separate"),
         "counts": {"participants": len(p), "sessions": len(m), "frame_aligned_samples": int(m.n_frames.sum())},
-        "limitations": ["No physiological ground-truth claim is made from BVP equal-to-zero/127 checks", "Camera drop rates are not inferred from historical synchronization NaNs", "P1 AVI header counts require P3 decoded-count reconciliation", "BMI >=100 sensitivity is descriptive and does not alter primary data or cohort"]})
-    print(json.dumps({"metadata_bmi": metadata["bmi_primary"], "hr_ge90": signal["benchmark_reference_hr"]["sessions_ge90"], "table7": table["rows"], "table7_comparisons": table["comparisons"]}, indent=2), flush=True)
+        "limitations": ["No physiological ground-truth claim is made from BVP equal-to-zero/127 checks", "Camera drop rates are estimated from released timestamp gaps at a nominal 30 fps, not from historical synchronization NaNs; gaps cannot separate camera drops from capture stalls", "P1 AVI header counts require P3 decoded-count reconciliation", "Participant variables are released as intervals; Table 2 comorbidities and BMI mean are study-record values that the released table does not contain"]})
+    differing = check.loc[~check.matches, ["location", "quantity", "manuscript_r102", "reproduced"]]
+    print(f"R1.02 check: {int(check.matches.sum())} of {len(check)} printed values reproduced at the printed precision", flush=True)
+    if len(differing):
+        print("Differing at the printed precision:\n" + differing.to_string(index=False), flush=True)
 
 
 if __name__ == "__main__":

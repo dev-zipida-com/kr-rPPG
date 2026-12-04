@@ -28,7 +28,7 @@ code, or of any derivative work, by you or by third parties under your control t
 
 ## What this means for KR-rPPG users
 
-KR-rPPG is a clinical dataset (older outpatients; demographic, clinical and comorbidity metadata).
+KR-rPPG is a clinical dataset (adult hospital patients; demographic and clinical metadata).
 Using this code, or models trained with it, to infer age, diabetes or any other health/medical
 condition, or to make insurance or unsupervised diagnostic decisions, is **not permitted** under the
 licence of this folder, independently of the licence of the KR-rPPG dataset (CC BY-NC 4.0).

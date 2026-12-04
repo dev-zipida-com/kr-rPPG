@@ -4,7 +4,7 @@
   "dataset": "KR-rPPG",
   "release_version": "v1.0",
   "video_transform": "BFDT, 8x8 blocks, keep ratio 0.02 (DC coefficient only, i.e. 8x8 block averages)",
-  "verified_utc": "2026-12-01T12:51:55Z",
+  "verified_utc": "2026-12-03T02:13:17Z",
   "scope": "Identity of the release files that the benchmark reads: the 6,996 session files (six per session) and the metadata tables fold_assignment.csv and task_session_availability.csv. The participant table (participants.csv) and its dictionary are not benchmark inputs and are versioned separately; check them against MANIFEST.csv and SHA256SUMS.txt of the dataset record you downloaded.",
   "release_folder_name": "KR-rPPG",
   "participants": 296,
@@ -34,7 +34,7 @@
       "frames_timestamp.csv",
       "video_bfdt_ffv1.avi"
     ],
-    "digest_sha256": "9f68b6ffc4934dedacbefd2437d616873466ae8021c584be9266968eaefa0525",
+    "digest_sha256": "24ae96bf53f33dc62051ee70b1587e96685e9c683a7c88350757de8c5fb6bc9f",
     "digest_method": "sha256 of the sorted lines 'path,size_bytes,sha256' (paths starting with KR-rPPG/), one line per session file of MANIFEST.csv, each line ending with a newline"
   },
   "benchmark_metadata_sha256": {
@@ -75,8 +75,8 @@
     {
       "name": "KR-rPPG_v1.0_p151-p180.zip",
       "member_count": 702,
-      "size_bytes": 3494637861,
-      "sha256": "9ca8bd4b3abc34a07e750246d476b691978864a8aa4b6ec2a3a0adcf11165558"
+      "size_bytes": 3494638002,
+      "sha256": "7f292f13ef1127adc158ddf8487dcdb010105cbac0b8b2fa3c08955c37b765e2"
     },
     {
       "name": "KR-rPPG_v1.0_p181-p210.zip",
@@ -123,7 +123,7 @@
   },
   "verification": {
     "participant_archives": "all 10 archives match SHA256SUMS.txt (sha256sum -c)",
-    "extracted_tree": "the 6,996 session files of both extracted trees (24-column and k=3 releases) match the SHA-256 values of MANIFEST.csv",
+    "extracted_tree": "all 7,000 files extracted from the 11 archives on 2026-12-03 (6,996 session files and the 4 metadata tables) match the size and SHA-256 values of MANIFEST.csv",
     "benchmark_reference": "the SHA-256 of all 1,166 BVP_synchronized.csv files equals bvp_file_sha256 in reference_hr.csv"
   },
   "remote_identity": {
@@ -134,10 +134,10 @@
     "outcome": "The Zenodo record is not public yet; downloadable bytes have not been compared with the local release."
   },
   "release_verification": {
-    "entrypoint": "python -m krrppg_release verify --release-root \"$KR_RPPG_ROOT\" --workers 8",
-    "working_directory": "release_builder",
-    "scope": "Use the existing release-builder verification workflow for the trusted downloaded release. This does not establish that an unavailable remote record is byte-identical to the local prepared snapshot.",
-    "new_validation_procedure_added": false
+    "archives": "sha256sum -c SHA256SUMS.txt in the folder of the downloaded record",
+    "session_files": "compare each extracted file with its size and sha256 in MANIFEST.csv; session_files.digest_sha256 above is computed from MANIFEST.csv as described in session_files.digest_method",
+    "benchmark_reference": "analysis/release_statistics/build_reference_hr.py records the SHA-256 of every BVP_synchronized.csv it reads (bvp_file_sha256 in reference_hr.csv)",
+    "scope": "This does not establish that an unavailable remote record is byte-identical to the local prepared snapshot."
   },
   "declared_exceptions": [
     {

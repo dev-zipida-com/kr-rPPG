@@ -13,7 +13,7 @@
 | OpenCV Haar cascade | `third_party/rPPG-Toolbox/dataset/haarcascade_frontalface_default.xml` | OpenCV | Intel License Agreement for Open Source Computer Vision Library (BSD-style) | Header kept. |
 | YOLO5Face face detector | not included | deepcam-cn/yolov5-face via rPPG-Toolbox | GPL-3.0 | Excluded; only needed for the `Y5F` backend, which KR-rPPG does not use. |
 | Official rPPG-Toolbox weights (PURE, UBFC-rPPG) | not included | rPPG-Toolbox `final_model_release/` at `b7500b8` | RAIL v1.1; trained on research-only datasets | Linked with sha256 in `checkpoints/checkpoints_manifest.csv`, not re-hosted. |
-| BFDT de-identification | `release_builder/krrppg_release/bfdt.py`, `privacy/bfdt_transform.py` | Method of Huang, Ou & Xiong, Biomed. Signal Process. Control 108, 107893 (2025), https://doi.org/10.1016/j.bspc.2025.107893 | Re-implemented (MIT) | - |
+| BFDT de-identification | `privacy/bfdt_transform.py` | Method of Huang, Ou & Xiong, Biomed. Signal Process. Control 108, 107893 (2025), https://doi.org/10.1016/j.bspc.2025.107893 | Re-implemented (MIT) | - |
 | InsightFace `buffalo_l` (Table 9 attack) | not included | https://github.com/deepinsight/insightface | Code MIT; pretrained models non-commercial research only | Not redistributed; the Table 9 attack code is not part of this repository. |
 
 ## Datasets used by the benchmark (not included, obtain from their owners)

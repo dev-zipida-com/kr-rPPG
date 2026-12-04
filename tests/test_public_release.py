@@ -20,8 +20,7 @@ WEIGHT_OFFERS = (r"\bon request\b", r"available under the dua",
 DATASET_LICENCE = "CC BY-NC 4.0"
 STALE_ACCESS = (r"\bdua\b", r"data use agreement", r"controlled[- ]access", r"request access",
                 r"approved (users|researchers)")
-CODE_FILES = ("release_builder/krrppg_release/__init__.py", "release_builder/krrppg_release/clinical.py",
-              "release_builder/krrppg_release/constants.py", "benchmark/collect_release_predictions.py",
+CODE_FILES = ("benchmark/collect_release_predictions.py", "analysis/release_statistics/summarize_release.py",
               "third_party/rPPG-Toolbox/dataset/data_loader/KoreanrPPGLoader.py")
 
 
@@ -77,9 +76,28 @@ def test_readme_table8_matches_the_committed_summary():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) == 6 and " → " in cells[0] and cells[0] != "Training → test":
             rows[cells[0]] = cells[1:]
-    expected = {f"{b['training_set']} → {b['test_set']}": [f"{b['models'][m]['mae']:.2f}" for m in models]
+    expected = {f"{b['training_set']} → {b['test_set']}": [f"{b['models'][m]['table8_mae']:.2f}" for m in models]
                 for b in metrics["families"].values()}
-    assert rows == expected
+    assert rows == expected and len(rows) == 9
+    with open(REPO / "analysis" / "release_results" / "table8.csv", newline="", encoding="utf-8") as handle:
+        printed = {f"{r['training_set']} → {r['test_set']}": [r[n] for n in ("PhysNet", "PhysFormer", "DeepPhys",
+                                                                            "TS-CAN", "EfficientPhys")]
+                   for r in csv.DictReader(handle)}
+    assert printed == expected
+
+
+# Values of the data descriptor (R1.02) that summarize_release.py reproduces only to a different last digit:
+# the T01 device pulse-rate plausibility is 99.5049% (1,061,821 of 1,067,104 samples), which rounds to 99.50 (printed 99.51).
+KNOWN_R102_DIFFERENCES = {"T01 device HR samples within 40–200 bpm, %": ("99.51", "99.50")}
+
+
+def test_committed_statistics_reproduce_the_printed_values():
+    with open(REPO / "analysis" / "release_results" / "manuscript_r102_check.csv", newline="",
+              encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) > 100
+    differing = {r["quantity"]: (r["manuscript_r102"], r["reproduced"]) for r in rows if r["matches"] != "True"}
+    assert differing == KNOWN_R102_DIFFERENCES
 
 
 @pytest.mark.parametrize("doc", DOCS)

@@ -5,12 +5,14 @@ Example (after final prediction collection):
   python benchmark/summarize_release_benchmark.py --results WORK/results \
       --reference WORK/protocol/reference_hr.csv
 
-The default requires the internal family plus all four outgoing and three
+The default requires the internal family plus all four outgoing and four
 incoming families. --families can explicitly select complete families; no
 partially collected model/fold data are accepted. This script does not collect
 predictions, train models, modify a manuscript, or read legacy OOF label tables.
 
-Internal MAE: mean session AE within participant, then mean over participants.
+Internal MAE: mean session AE within participant, then mean over participants
+(text, Table 10 and Figure 3); Table 8 prints the session-level MAE, the mean AE
+over all out-of-fold sessions (table8_mae, also written to table8.csv).
 Outgoing MAE: mean session AE per fold, then mean over all five folds.
 Incoming MAE: mean over all released KR sessions for one model per architecture.
 Figure 3: participant-mean MAE, with 10,000 participant bootstrap replicates and
@@ -42,6 +44,7 @@ FAMILIES = {
     "pure_to_kr": {"aliases": ["pure_to_kr"], "training": "PURE", "test": "KR-rPPG", "kind": "incoming"},
     "ubfc_rppg_to_kr": {"aliases": ["ubfc_rppg_to_kr"], "training": "UBFC-rPPG", "test": "KR-rPPG", "kind": "incoming"},
     "mmpd_to_kr": {"aliases": ["mmpd_to_kr", "mmpd_to_kr_eval"], "training": "MMPD", "test": "KR-rPPG", "kind": "incoming"},
+    "ubfc_phys_to_kr": {"aliases": ["ubfc_phys_to_kr"], "training": "UBFC-Phys", "test": "KR-rPPG", "kind": "incoming"},
 }
 TASK_LABELS = {"T00": "Talking", "T01": "Stationary rest", "T02": "Yaw rotation", "T03": "Pitch rotation"}
 BOOTSTRAP_REPLICATES = 10_000
@@ -50,6 +53,13 @@ AGGREGATION = {
     "internal": "mean session absolute error within each participant, then mean across participants",
     "outgoing": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
     "incoming": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+}
+# Value printed in Table 8 of the data descriptor (R1.02). Within KR-rPPG it is the session-level MAE over all
+# out-of-fold sessions; the participant-weighted MAE ("mae") is the value in the text, Table 10 and Figure 3.
+TABLE8_AGGREGATION = {
+    "internal": "session-level MAE: mean absolute error over all out-of-fold KR-rPPG sessions (session_pooled_mean)",
+    "outgoing": AGGREGATION["outgoing"],
+    "incoming": AGGREGATION["incoming"],
 }
 
 
@@ -198,10 +208,12 @@ def aggregate(frame: pd.DataFrame, family: str) -> dict:
             mae = float(subset.groupby("fold", sort=True).ae.mean().mean())
         else:
             mae = float(subset.ae.mean())
-        item = {"display_name": DISPLAY[model], "mae": mae, "n_prediction_rows": len(subset),
+        pooled = float(subset.ae.mean())
+        item = {"display_name": DISPLAY[model], "mae": mae,
+                "table8_mae": pooled if definition["kind"] == "internal" else mae, "n_prediction_rows": len(subset),
                 "n_unique_sessions": int(subset.session.nunique()),
                 "n_unique_participants": int(subset.loc[subset.participant_key.ne(""), "participant_key"].nunique()),
-                "session_pooled_mean": float(subset.ae.mean()), "session_median_ae": float(subset.ae.median()),
+                "session_pooled_mean": pooled, "session_median_ae": float(subset.ae.median()),
                 "n_gt5": int(subset.ae.gt(5).sum()), "pct_gt5": float(subset.ae.gt(5).mean() * 100)}
         if definition["kind"] == "outgoing":
             folds = subset.groupby("fold", sort=True).ae.agg(["mean", "count"])
@@ -213,7 +225,18 @@ def aggregate(frame: pd.DataFrame, family: str) -> dict:
             item["tail_denominator_note"] = "n_gt5 and pct_gt5 pool all five fold/session prediction rows, not distinct sessions"
         models[model] = item
     return {"training_set": definition["training"], "test_set": definition["test"],
-            "kind": definition["kind"], "aggregation": AGGREGATION[definition["kind"]], "models": models}
+            "kind": definition["kind"], "aggregation": AGGREGATION[definition["kind"]],
+            "table8_aggregation": TABLE8_AGGREGATION[definition["kind"]], "models": models}
+
+
+def table8_rows(metrics: dict) -> pd.DataFrame:
+    """Table 8 as printed: one row per training/test pair, table8_mae of each model at two decimals."""
+    rows = []
+    for family in metrics["families"].values():
+        row = {"training_set": family["training_set"], "test_set": family["test_set"]}
+        row.update({DISPLAY[m]: f"{family['models'][m]['table8_mae']:.2f}" for m in MODELS})
+        rows.append(row)
+    return pd.DataFrame(rows, columns=["training_set", "test_set", *[DISPLAY[m] for m in MODELS]])
 
 
 def figure_cell(subset: pd.DataFrame) -> dict:
@@ -285,7 +308,7 @@ def main() -> None:
     parser.add_argument("--results", type=Path, help="default: $KR_RPPG_WORK/results")
     parser.add_argument("--reference", type=Path, help="default: WORK/protocol/reference_hr.csv")
     parser.add_argument("--output-dir", type=Path, help="default: the results directory")
-    parser.add_argument("--families", nargs="+", choices=FAMILIES, default=list(FAMILIES), help="Explicit complete-family subset; default requires all eight families")
+    parser.add_argument("--families", nargs="+", choices=FAMILIES, default=list(FAMILIES), help="Explicit complete-family subset; default requires all nine families")
     args = parser.parse_args()
     results = (args.results or work_dir() / "results").resolve()
     work = results.parent
@@ -293,7 +316,7 @@ def main() -> None:
     output = (args.output_dir or results).resolve()
     if len(set(args.families)) != len(args.families):
         raise ValueError("Repeated families are not allowed")
-    expected_outputs = [output / "benchmark_metrics.json"]
+    expected_outputs = [output / "benchmark_metrics.json", output / "table8.csv"]
     if "kr_kfold" in args.families:
         expected_outputs += [output / "Figure3_data.csv", output / "figure3_values.json"]
     if any(path.exists() for path in expected_outputs):
@@ -325,7 +348,10 @@ def main() -> None:
         (output / "figure3_values.json").write_text(json.dumps(figure, indent=2, allow_nan=False) + "\n")
         metrics["figure3_outputs"] = {p.name: metadata(p) for p in [output / "Figure3_data.csv", output / "figure3_values.json"]}
     (output / "benchmark_metrics.json").write_text(json.dumps(metrics, indent=2, allow_nan=False) + "\n")
-    print(f"Saved {output / 'benchmark_metrics.json'}", flush=True)
+    table8 = table8_rows(metrics)
+    table8.to_csv(output / "table8.csv", index=False)
+    print("Table 8 (MAE, bpm):\n" + table8.to_string(index=False), flush=True)
+    print(f"Saved {output / 'benchmark_metrics.json'} and {output / 'table8.csv'}", flush=True)
 
 
 if __name__ == "__main__":

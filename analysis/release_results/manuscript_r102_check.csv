@@ -1,0 +1,109 @@
+location,quantity,manuscript_r102,reproduced,unrounded,matches
+Table 1,KR-rPPG age range (years),20–89,20–89,20–89,True
+Table 2,"Age upper bound <60, n",96,96,96,True
+Table 2,"Age upper bound <60, %",32.4,32.4,32.432432432432435,True
+Table 2,"Age lower bound ≥60, n",200,200,200,True
+Table 2,"Age lower bound ≥60, %",67.6,67.6,67.56756756756756,True
+Table 2,"Male, n",173,173,173,True
+Table 2,"Male, %",58.4,58.4,58.445945945945944,True
+Table 2,"Female, n",123,123,123,True
+Table 2,"Female, %",41.6,41.6,41.554054054054056,True
+Table 6,"participant_key available, n",296,296,296,True
+Table 6,"site available, n",296,296,296,True
+Table 6,"age available, n",296,296,296,True
+Table 6,"sex available, n",296,296,296,True
+Table 6,"height available, n",284,284,284,True
+Table 6,"weight available, n",287,287,287,True
+Table 6,"bmi available, n",284,284,284,True
+Table 6,"makeup available, n",255,255,255,True
+Table 6,"glasses available, n",234,234,234,True
+Table 6,"accessories available, n",245,245,245,True
+Table 6,"sbp available, n",283,283,283,True
+Table 6,"dbp available, n",283,283,283,True
+Table 6,"hr_rest available, n",283,283,283,True
+Background,Participants,296,296,296,True
+Background,Released sessions,"1,166","1,166",1166,True
+Background,"Sessions with reference HR ≥90 bpm, n",320,320,320,True
+Background,"Sessions with reference HR ≥90 bpm, %",27.4,27.4,27.444253859348198,True
+Technical validation,"Mean frame-drop rate, %",0.19,0.19,0.188882635412195,True
+Technical validation,"Sessions without dropped frames, %",59.9,59.9,59.86277873070326,True
+Technical validation,"Mean inter-frame interval, ms",33.41,33.41,33.407994004488735,True
+Technical validation,"SD of session mean intervals, ms",1.32,1.32,1.3215533231958436,True
+Technical validation,Sessions with mean interval >5% from 1/30 s,5,5,5,True
+Technical validation,"Released BVP samples, all finite","2,174,321","2,174,321",2174321,True
+Technical validation,Nonfinite BVP samples,0,0,0,True
+Technical validation,"T01 device HR samples within 40–200 bpm, %",99.51,99.50,99.50492173208984,False
+Technical validation,"Within-session device HR SD, median, bpm",1.46,1.46,1.4588370634545123,True
+Technical validation,"Within-session device HR SD, mean, bpm",1.72,1.72,1.7205289556907977,True
+Technical validation,8-s BVP windows with valid peaks,"8,321","8,321",8321,True
+Technical validation,8-s BVP windows,"8,384","8,384",8384,True
+Technical validation,"8-s BVP windows with valid peaks, %",99.2,99.2,99.24856870229007,True
+Technical validation,"Sessions with valid peaks in ≥95% of windows, %",96.1,96.1,96.14065180102916,True
+Technical validation,Frame-aligned SpO2 values within 70–100%,"2,174,321","2,174,321",2174321,True
+Technical validation,Frame-aligned SpO2 values,"2,174,321","2,174,321",2174321,True
+Technical validation,Participants with all four tasks,282,282,282,True
+Technical validation,"T00 reference HR, mean, bpm",84.8,84.8,84.78718209773936,True
+Technical validation,"T00 reference HR, SD, bpm",14.2,14.2,14.18941280026081,True
+Technical validation,"T01 reference HR, mean, bpm",80.9,80.9,80.88352933843085,True
+Technical validation,"T01 reference HR, SD, bpm",13.7,13.7,13.650397536966103,True
+Technical validation,"T02 reference HR, mean, bpm",80.3,80.3,80.26408743351064,True
+Technical validation,"T02 reference HR, SD, bpm",13.9,13.9,13.85092037244871,True
+Technical validation,"T03 reference HR, mean, bpm",81.1,81.1,81.07754321808511,True
+Technical validation,"T03 reference HR, SD, bpm",13.8,13.8,13.773596952877845,True
+Technical validation,"Paired T00−T01 difference, mean, bpm",+3.9,+3.9,3.903652759308511,True
+Technical validation,"Paired T00−T01 difference, SD, bpm",4.0,4.0,4.0483875928758435,True
+Technical validation,Paired T00−T01 Wilcoxon p,4.3e-39,4.3e-39,4.344788681406422e-39,True
+Technical validation,"Mean SpO2 over sessions, %",96.3,96.3,96.32753830577707,True
+Technical validation,"Mean SpO2, site C, %",95.9,95.9,95.90197524850224,True
+Technical validation,"Mean SpO2, sites A and B, %",96.6,96.6,96.57616889630451,True
+Technical validation,"Site C sessions with a SpO2 reading <95%, n",136,136,136,True
+Technical validation,Site C sessions,430,430,430,True
+Technical validation,"Site C sessions with a SpO2 reading <95%, %",31.6,31.6,31.627906976744185,True
+Technical validation,T01 participants in the age comparison,293,293,293,True
+Technical validation,T01 participants aged ≥60,200,200,200,True
+Technical validation,T01 participants aged <60,93,93,93,True
+Technical validation,"T01 device HR, bpm, aged ≥60, mean",78.8,78.8,78.81563389896014,True
+Technical validation,"T01 device HR, bpm, aged ≥60, SD",15.0,15.0,15.039770505074227,True
+Technical validation,"T01 device HR, bpm, aged <60, mean",84.1,84.1,84.07123470254886,True
+Technical validation,"T01 device HR, bpm, aged <60, SD",11.4,11.4,11.392398093429616,True
+Technical validation,"T01 device HR, bpm, Mann–Whitney p",0.002,0.002,0.002193418541549093,True
+Technical validation,"T01 SpO2, %, aged ≥60, mean",95.9,95.9,95.92703808521965,True
+Technical validation,"T01 SpO2, %, aged ≥60, SD",1.7,1.7,1.683377880636491,True
+Technical validation,"T01 SpO2, %, aged <60, mean",96.6,96.6,96.6344968990958,True
+Technical validation,"T01 SpO2, %, aged <60, SD",1.4,1.4,1.3976615440351166,True
+Technical validation,"T01 SpO2, %, Mann–Whitney p",<0.0001,<0.0001,6.730879785252573e-05,True
+Table 7,KR-rPPG n,293,293,293,True
+Table 7,KR-rPPG mean,81.1,81.1,81.06560300234642,True
+Table 7,KR-rPPG sd,13.8,13.8,13.782472267651054,True
+Table 7,KR-rPPG median,80.4,80.4,80.419921875,True
+Table 7,KR-rPPG q1,71.2,71.2,71.19140625,True
+Table 7,KR-rPPG q3,90.1,90.1,90.087890625,True
+Table 7,KR-rPPG min,52.7,52.7,52.734375,True
+Table 7,KR-rPPG max,130.1,130.1,130.078125,True
+Table 7,MMPD n,33,33,33,True
+Table 7,MMPD mean,76.8,76.8,76.75115411931819,True
+Table 7,MMPD sd,11.7,11.7,11.654894858569246,True
+Table 7,MMPD median,75.6,75.6,75.5859375,True
+Table 7,MMPD q1,70.5,70.5,70.5322265625,True
+Table 7,MMPD q3,82.8,82.8,82.8369140625,True
+Table 7,MMPD min,51.0,51.0,50.9765625,True
+Table 7,MMPD max,105.7,105.7,105.6884765625,True
+Table 7,PURE n,10,10,10,True
+Table 7,PURE mean,65.2,65.2,65.15670538303351,True
+Table 7,PURE sd,23.5,23.5,23.467177582389017,True
+Table 7,PURE median,61.2,61.2,61.22023854190528,True
+Table 7,PURE q1,48.6,48.6,48.63679401788903,True
+Table 7,PURE q3,68.0,68.0,68.01242981233568,True
+Table 7,PURE min,45.4,45.4,45.44345584642625,True
+Table 7,PURE max,124.4,124.4,124.43808986812367,True
+Table 7,UBFC-Phys n,56,56,56,True
+Table 7,UBFC-Phys mean,81.7,81.7,81.65457589285714,True
+Table 7,UBFC-Phys sd,13.1,13.1,13.118581925981216,True
+Table 7,UBFC-Phys median,81.7,81.7,81.6796875,True
+Table 7,UBFC-Phys q1,72.0,72.0,72.01171875,True
+Table 7,UBFC-Phys q3,93.0,93.0,93.046875,True
+Table 7,UBFC-Phys min,54.1,54.1,54.140625,True
+Table 7,UBFC-Phys max,106.2,106.2,106.171875,True
+Technical validation,Welch p ≥0.05 for all three comparisons,yes,yes,yes,True
+Technical validation,KR-rPPG vs PURE Mann–Whitney p,0.001,0.001,0.0009358188937126459,True
+Technical validation,"KR-rPPG vs PURE Mann–Whitney p, Holm",0.003,0.003,0.0028074566811379376,True

@@ -1,0 +1,147 @@
+{
+  "participants": 296,
+  "columns": 13,
+  "column_order": [
+    "participant_key",
+    "site",
+    "age",
+    "sex",
+    "height",
+    "weight",
+    "bmi",
+    "hr_rest",
+    "sbp",
+    "dbp",
+    "makeup",
+    "glasses",
+    "accessories"
+  ],
+  "methods": {
+    "schema": "released participants.csv; age and body/vital measurements are inclusive intervals 'L-U' or single values",
+    "age_groups": "upper bound <60 versus lower bound >=60 years; an interval spanning 60 is an error",
+    "missingness": "nonmissing denominator for each variable; no imputation",
+    "statistics": "counts and proportions only; interval-coded variables are not averaged"
+  },
+  "age_range_years": {
+    "lowest_lower_bound": 20.0,
+    "highest_upper_bound": 89.0
+  },
+  "age_groups": {
+    "upper_bound_lt60": {
+      "n": 96,
+      "denominator": 296,
+      "percent": 32.432432432432435
+    },
+    "lower_bound_ge60": {
+      "n": 200,
+      "denominator": 296,
+      "percent": 67.56756756756756
+    }
+  },
+  "sex": {
+    "F": {
+      "n": 123,
+      "denominator": 296,
+      "percent": 41.554054054054056
+    },
+    "M": {
+      "n": 173,
+      "denominator": 296,
+      "percent": 58.445945945945944
+    }
+  },
+  "site": {
+    "A": {
+      "n": 81,
+      "denominator": 296,
+      "percent": 27.364864864864863
+    },
+    "B": {
+      "n": 107,
+      "denominator": 296,
+      "percent": 36.148648648648646
+    },
+    "C": {
+      "n": 108,
+      "denominator": 296,
+      "percent": 36.486486486486484
+    }
+  },
+  "interval_variables": {
+    "age": {
+      "available": 296,
+      "intervals": 296,
+      "single_values": 0
+    },
+    "height": {
+      "available": 284,
+      "intervals": 250,
+      "single_values": 34
+    },
+    "weight": {
+      "available": 287,
+      "intervals": 287,
+      "single_values": 0
+    },
+    "bmi": {
+      "available": 284,
+      "intervals": 284,
+      "single_values": 0
+    },
+    "hr_rest": {
+      "available": 283,
+      "intervals": 283,
+      "single_values": 0
+    },
+    "sbp": {
+      "available": 283,
+      "intervals": 280,
+      "single_values": 3
+    },
+    "dbp": {
+      "available": 283,
+      "intervals": 268,
+      "single_values": 15
+    }
+  },
+  "appearance_indicators": {
+    "makeup": {
+      "n": 36,
+      "denominator": 255,
+      "percent": 14.117647058823529
+    },
+    "glasses": {
+      "n": 56,
+      "denominator": 234,
+      "percent": 23.931623931623932
+    },
+    "accessories": {
+      "n": 12,
+      "denominator": 245,
+      "percent": 4.8979591836734695
+    }
+  },
+  "availability": {
+    "participant_key": 296,
+    "site": 296,
+    "age": 296,
+    "sex": 296,
+    "height": 284,
+    "weight": 287,
+    "bmi": 284,
+    "hr_rest": 283,
+    "sbp": 283,
+    "dbp": 283,
+    "makeup": 255,
+    "glasses": 234,
+    "accessories": 245
+  },
+  "dictionary_availability_matches": true,
+  "sessions_by_task": {
+    "T00": 291,
+    "T01": 293,
+    "T02": 289,
+    "T03": 293
+  },
+  "complete_four_task_participants": 282
+}

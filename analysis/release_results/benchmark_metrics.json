@@ -1,10 +1,10 @@
 {
   "schema_version": "release-basis-v1",
-  "generated_utc": "2026-12-01T09:42:17.886662+00:00",
+  "generated_utc": "2026-12-04T03:41:38.779167+00:00",
   "script": {
     "path": "summarize_release_benchmark.py",
-    "size_bytes": 21482,
-    "sha256": "52b90a8c27c88dbf0dfa6f03bad7a28a73f3968deb49af3282a4a09c72cf9f40"
+    "size_bytes": 23118,
+    "sha256": "e78701b77fddb40305d2b1739c30cae8d5fb79d555f54c5d634ddf156270fc15"
   },
   "kr_reference": {
     "path": "reference_hr.csv",
@@ -43,10 +43,12 @@
       "test_set": "KR-rPPG",
       "kind": "internal",
       "aggregation": "mean session absolute error within each participant, then mean across participants",
+      "table8_aggregation": "session-level MAE: mean absolute error over all out-of-fold KR-rPPG sessions (session_pooled_mean)",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 1.5195898107580237,
+          "table8_mae": 1.4587507035270155,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -58,6 +60,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 1.9883026947846283,
+          "table8_mae": 1.9353274415737565,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -69,6 +72,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 12.03361717430321,
+          "table8_mae": 11.970009648370498,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -80,6 +84,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 7.503488901499155,
+          "table8_mae": 7.505000067002573,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -91,6 +96,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 5.326080322265625,
+          "table8_mae": 5.304530881485849,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -106,10 +112,12 @@
       "test_set": "PURE",
       "kind": "outgoing",
       "aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
+      "table8_aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 6.862917108050849,
+          "table8_mae": 6.862917108050849,
           "n_prediction_rows": 295,
           "n_unique_sessions": 59,
           "n_unique_participants": 10,
@@ -139,6 +147,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 10.832891949152543,
+          "table8_mae": 10.832891949152543,
           "n_prediction_rows": 295,
           "n_unique_sessions": 59,
           "n_unique_participants": 10,
@@ -168,6 +177,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 5.905058262711865,
+          "table8_mae": 5.905058262711865,
           "n_prediction_rows": 295,
           "n_unique_sessions": 59,
           "n_unique_participants": 10,
@@ -197,6 +207,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 0.49606064618644063,
+          "table8_mae": 0.49606064618644063,
           "n_prediction_rows": 295,
           "n_unique_sessions": 59,
           "n_unique_participants": 10,
@@ -226,6 +237,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 2.4460407838983054,
+          "table8_mae": 2.4460407838983054,
           "n_prediction_rows": 295,
           "n_unique_sessions": 59,
           "n_unique_participants": 10,
@@ -259,10 +271,12 @@
       "test_set": "UBFC-rPPG",
       "kind": "outgoing",
       "aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
+      "table8_aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 5.754743303571429,
+          "table8_mae": 5.754743303571429,
           "n_prediction_rows": 210,
           "n_unique_sessions": 42,
           "n_unique_participants": 42,
@@ -292,6 +306,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 2.4567522321428568,
+          "table8_mae": 2.4567522321428568,
           "n_prediction_rows": 210,
           "n_unique_sessions": 42,
           "n_unique_participants": 42,
@@ -321,6 +336,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 1.6573660714285712,
+          "table8_mae": 1.6573660714285712,
           "n_prediction_rows": 210,
           "n_unique_sessions": 42,
           "n_unique_participants": 42,
@@ -350,6 +366,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 1.7075892857142858,
+          "table8_mae": 1.7075892857142858,
           "n_prediction_rows": 210,
           "n_unique_sessions": 42,
           "n_unique_participants": 42,
@@ -379,6 +396,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 3.4905133928571432,
+          "table8_mae": 3.4905133928571432,
           "n_prediction_rows": 210,
           "n_unique_sessions": 42,
           "n_unique_participants": 42,
@@ -412,10 +430,12 @@
       "test_set": "MMPD",
       "kind": "outgoing",
       "aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
+      "table8_aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 9.40630963740458,
+          "table8_mae": 9.40630963740458,
           "n_prediction_rows": 3275,
           "n_unique_sessions": 655,
           "n_unique_participants": 33,
@@ -445,6 +465,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 8.681715171755725,
+          "table8_mae": 8.681715171755725,
           "n_prediction_rows": 3275,
           "n_unique_sessions": 655,
           "n_unique_participants": 33,
@@ -474,6 +495,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 22.21204079198473,
+          "table8_mae": 22.21204079198473,
           "n_prediction_rows": 3275,
           "n_unique_sessions": 655,
           "n_unique_participants": 33,
@@ -503,6 +525,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 16.174558683206108,
+          "table8_mae": 16.174558683206108,
           "n_prediction_rows": 3275,
           "n_unique_sessions": 655,
           "n_unique_participants": 33,
@@ -532,6 +555,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 15.474117366412212,
+          "table8_mae": 15.474117366412212,
           "n_prediction_rows": 3275,
           "n_unique_sessions": 655,
           "n_unique_participants": 33,
@@ -565,10 +589,12 @@
       "test_set": "UBFC-Phys",
       "kind": "outgoing",
       "aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
+      "table8_aggregation": "mean session absolute error within each of five fold models, then arithmetic mean of the five fold means",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 5.211217899133663,
+          "table8_mae": 5.211217899133663,
           "n_prediction_rows": 505,
           "n_unique_sessions": 101,
           "n_unique_participants": 48,
@@ -598,6 +624,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 5.94015895730198,
+          "table8_mae": 5.94015895730198,
           "n_prediction_rows": 505,
           "n_unique_sessions": 101,
           "n_unique_participants": 48,
@@ -627,6 +654,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 9.759485225866337,
+          "table8_mae": 9.759485225866337,
           "n_prediction_rows": 505,
           "n_unique_sessions": 101,
           "n_unique_participants": 48,
@@ -656,6 +684,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 6.704125734839108,
+          "table8_mae": 6.704125734839108,
           "n_prediction_rows": 505,
           "n_unique_sessions": 101,
           "n_unique_participants": 48,
@@ -685,6 +714,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 6.593972385519803,
+          "table8_mae": 6.593972385519803,
           "n_prediction_rows": 505,
           "n_unique_sessions": 101,
           "n_unique_participants": 48,
@@ -718,10 +748,12 @@
       "test_set": "KR-rPPG",
       "kind": "incoming",
       "aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+      "table8_aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 12.810096282697256,
+          "table8_mae": 12.810096282697256,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -733,6 +765,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 10.417413466177102,
+          "table8_mae": 10.417413466177102,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -744,6 +777,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 16.24827049608705,
+          "table8_mae": 16.24827049608705,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -755,6 +789,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 11.950788285270155,
+          "table8_mae": 11.950788285270155,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -766,6 +801,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 11.786841364708405,
+          "table8_mae": 11.786841364708405,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -781,10 +817,12 @@
       "test_set": "KR-rPPG",
       "kind": "incoming",
       "aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+      "table8_aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 5.620929593696398,
+          "table8_mae": 5.620929593696398,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -796,6 +834,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 6.958510331796741,
+          "table8_mae": 6.958510331796741,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -807,6 +846,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 15.76717108436964,
+          "table8_mae": 15.76717108436964,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -818,6 +858,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 10.526711413218267,
+          "table8_mae": 10.526711413218267,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -829,6 +870,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 11.850535685570327,
+          "table8_mae": 11.850535685570327,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -844,10 +886,12 @@
       "test_set": "KR-rPPG",
       "kind": "incoming",
       "aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+      "table8_aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
       "models": {
         "physnet": {
           "display_name": "PhysNet",
           "mae": 15.00962324453259,
+          "table8_mae": 15.00962324453259,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -859,6 +903,7 @@
         "physformer": {
           "display_name": "PhysFormer",
           "mae": 10.11006010130789,
+          "table8_mae": 10.11006010130789,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -870,6 +915,7 @@
         "deepphys": {
           "display_name": "DeepPhys",
           "mae": 24.894868775460978,
+          "table8_mae": 24.894868775460978,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -881,6 +927,7 @@
         "tscan": {
           "display_name": "TS-CAN",
           "mae": 13.824682742817323,
+          "table8_mae": 13.824682742817323,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -892,6 +939,7 @@
         "efficientphys": {
           "display_name": "EfficientPhys",
           "mae": 12.714931690876929,
+          "table8_mae": 12.714931690876929,
           "n_prediction_rows": 1166,
           "n_unique_sessions": 1166,
           "n_unique_participants": 296,
@@ -899,6 +947,75 @@
           "session_median_ae": 1.7578125,
           "n_gt5": 526,
           "pct_gt5": 45.1114922813036
+        }
+      }
+    },
+    "ubfc_phys_to_kr": {
+      "training_set": "UBFC-Phys",
+      "test_set": "KR-rPPG",
+      "kind": "incoming",
+      "aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+      "table8_aggregation": "mean absolute error over all released KR-rPPG sessions; one trained checkpoint per architecture",
+      "models": {
+        "physnet": {
+          "display_name": "PhysNet",
+          "mae": 13.342829552154802,
+          "table8_mae": 13.342829552154802,
+          "n_prediction_rows": 1166,
+          "n_unique_sessions": 1166,
+          "n_unique_participants": 296,
+          "session_pooled_mean": 13.342829552154802,
+          "session_median_ae": 1.7578125,
+          "n_gt5": 523,
+          "pct_gt5": 44.85420240137221
+        },
+        "physformer": {
+          "display_name": "PhysFormer",
+          "mae": 12.474476207386363,
+          "table8_mae": 12.474476207386363,
+          "n_prediction_rows": 1166,
+          "n_unique_sessions": 1166,
+          "n_unique_participants": 296,
+          "session_pooled_mean": 12.474476207386363,
+          "session_median_ae": 1.7578125,
+          "n_gt5": 522,
+          "pct_gt5": 44.76843910806175
+        },
+        "deepphys": {
+          "display_name": "DeepPhys",
+          "mae": 23.16965721483705,
+          "table8_mae": 23.16965721483705,
+          "n_prediction_rows": 1166,
+          "n_unique_sessions": 1166,
+          "n_unique_participants": 296,
+          "session_pooled_mean": 23.16965721483705,
+          "session_median_ae": 22.8515625,
+          "n_gt5": 856,
+          "pct_gt5": 73.41337907375643
+        },
+        "tscan": {
+          "display_name": "TS-CAN",
+          "mae": 15.602847274335334,
+          "table8_mae": 15.602847274335334,
+          "n_prediction_rows": 1166,
+          "n_unique_sessions": 1166,
+          "n_unique_participants": 296,
+          "session_pooled_mean": 15.602847274335334,
+          "session_median_ae": 6.15234375,
+          "n_gt5": 599,
+          "pct_gt5": 51.37221269296741
+        },
+        "efficientphys": {
+          "display_name": "EfficientPhys",
+          "mae": 16.695072965801888,
+          "table8_mae": 16.695072965801888,
+          "n_prediction_rows": 1166,
+          "n_unique_sessions": 1166,
+          "n_unique_participants": 296,
+          "session_pooled_mean": 16.695072965801888,
+          "session_median_ae": 8.7890625,
+          "n_gt5": 638,
+          "pct_gt5": 54.71698113207547
         }
       }
     }
@@ -910,8 +1027,8 @@
       "sha256": "c571062f2ac4f92c1536f9835a4bf36109c75ce6c6e33cdaaf4fa297a80826a0",
       "collector_provenance": {
         "path": "kr_kfold.provenance.json",
-        "size_bytes": 12368,
-        "sha256": "ea4dd2ae5e36916931d9728a3c0ce6f6305d15e380582b9dd855f53e0d890ed5"
+        "size_bytes": 14010,
+        "sha256": "339dddd0f70dd7e4b4bc8b78c26c4efeb718eb84012f7e83cc9d56033f15b741"
       }
     },
     "kr_to_pure": {
@@ -920,8 +1037,8 @@
       "sha256": "e1a6bdf794a596f47c05344cdd39912b6bb48f5b0da0895fa63afcd8817cedf9",
       "collector_provenance": {
         "path": "kr_to_pure.provenance.json",
-        "size_bytes": 12508,
-        "sha256": "dac11cd5cb5611499a2795191855e201971cef84a6d7f9ffa5fe1144bd375d10"
+        "size_bytes": 13600,
+        "sha256": "f3f5f3d23ddbb00337f7153275d368a5c9bc4a89e52f14fff5cb39666cf5de46"
       }
     },
     "kr_to_ubfc_rppg": {
@@ -930,8 +1047,8 @@
       "sha256": "046eb03533edb9109668662495972c17a8cffca2c998539af6acd65a108c5b1c",
       "collector_provenance": {
         "path": "kr_to_ubfc_rppg.provenance.json",
-        "size_bytes": 12888,
-        "sha256": "a561465f12326f0b52e8e333549244ad68544f89a173e7389463e444d7467ec7"
+        "size_bytes": 13980,
+        "sha256": "0e6f0ddcad64fd291cd576712e483dbfaf2940d443552619f3345a78af1248f6"
       }
     },
     "kr_to_mmpd": {
@@ -940,8 +1057,8 @@
       "sha256": "6e600521bbff94b79c86e33400e8f120a86e5011ef493ed5bc4746cd73d346a6",
       "collector_provenance": {
         "path": "kr_to_mmpd.provenance.json",
-        "size_bytes": 12534,
-        "sha256": "fe9050ddca1e6a1c3864fc294a847af64f3a9d74f3deade2534f579cab7e4bb8"
+        "size_bytes": 13626,
+        "sha256": "6a623398369071598c5662bda1a933da0b571d4807fa51312c05893ad281924e"
       }
     },
     "kr_to_ubfc_phys": {
@@ -950,38 +1067,48 @@
       "sha256": "fcb20151842a4b08a332b39290dfff9e4364dcd293bc51677bcd7e02d33e9f60",
       "collector_provenance": {
         "path": "kr_to_ubfc_phys.provenance.json",
-        "size_bytes": 12913,
-        "sha256": "8b477d85961a96f776809a4edaa77bc4c82e33515bb82da023cee1e34aeac7fd"
+        "size_bytes": 14005,
+        "sha256": "0ad6428c2bbf64bac838c9e6bd38853bd19af5b327cd066d2f3555e85b4f580d"
       }
     },
     "pure_to_kr": {
       "path": "pure_to_kr.csv",
       "size_bytes": 487864,
-      "sha256": "416e2fdc157cb4d6bf3472e9ebfd1ea8e2517f510b9a4c9af2c925843670f7c8",
+      "sha256": "354499697fdd948c7627185b93455b476e40c37bdbc513f57eea6d277c4f4117",
       "collector_provenance": {
         "path": "pure_to_kr.provenance.json",
-        "size_bytes": 4012,
-        "sha256": "bf128fed80bc9b8d9ca232fde105b777ff37c3a8bd41999b37896c99a61f2088"
+        "size_bytes": 3228,
+        "sha256": "9dce7ffd5b3c0e00500864a515fd0c087ec22f4c5a0f871a54417c206005c659"
       }
     },
     "ubfc_rppg_to_kr": {
       "path": "ubfc_rppg_to_kr.csv",
       "size_bytes": 515381,
-      "sha256": "f7f1a782d91b7b14130df08474f8d30409bf1276c09465e405a88b851b8f25ba",
+      "sha256": "1533792fbf1458759ed409b1d96991ba6cc1c33f6f72553bdfcbea0ffd767a8c",
       "collector_provenance": {
         "path": "ubfc_rppg_to_kr.provenance.json",
-        "size_bytes": 4112,
-        "sha256": "56c567d0ccb2a00e218c1e92b046588cff38c190f5cf510eeab329cfcb3a7f25"
+        "size_bytes": 3278,
+        "sha256": "9d57067b69e2f58e252a54613c3504ebcf4438c99ad6f598c16955a10f146ac6"
       }
     },
     "mmpd_to_kr": {
       "path": "mmpd_to_kr_eval.csv",
       "size_bytes": 521250,
-      "sha256": "5ec3fa55f71d9aa41659cb6e092e127297293cf7ce647b8e49643d4383b08e48",
+      "sha256": "03a5eecc16def27757111b8a47976fbc740c9801d58f31c835e30176ae5ada85",
       "collector_provenance": {
         "path": "mmpd_to_kr_eval.provenance.json",
-        "size_bytes": 4272,
-        "sha256": "ed1d742aec6d2dc2dde9a583c7f4c992d40737cbafbb7dcd3676c73d4542986b"
+        "size_bytes": 3358,
+        "sha256": "263a23026594214da2b6f3c76561b2a1a526c4fdcbb99087d55feb3e2250d0fe"
+      }
+    },
+    "ubfc_phys_to_kr": {
+      "path": "ubfc_phys_to_kr.csv",
+      "size_bytes": 521564,
+      "sha256": "bddb23d0c97a3729fb7c89d6a5378b4fded7f90e064dc200b9a68d5be3752f89",
+      "collector_provenance": {
+        "path": "ubfc_phys_to_kr.provenance.json",
+        "size_bytes": 3345,
+        "sha256": "7e76dddb96e464eac5afd54d511076e74b103488caae99a6e708a7a1f7687ad9"
       }
     }
   },
@@ -1517,6 +1644,60 @@
         "size_bytes": 224779,
         "sha256": "1ee0e805cd956d2c5f3171c469d4b8f0f472ad737142817bbc42d3e2bf0629dc"
       }
+    },
+    "ubfc_phys_to_kr": {
+      "reference_sessions": 1166,
+      "rows": 5830,
+      "models": {
+        "physnet": {
+          "rows": 1166,
+          "sessions": 1166,
+          "participants": 296,
+          "folds": [
+            ""
+          ]
+        },
+        "physformer": {
+          "rows": 1166,
+          "sessions": 1166,
+          "participants": 296,
+          "folds": [
+            ""
+          ]
+        },
+        "deepphys": {
+          "rows": 1166,
+          "sessions": 1166,
+          "participants": 296,
+          "folds": [
+            ""
+          ]
+        },
+        "tscan": {
+          "rows": 1166,
+          "sessions": 1166,
+          "participants": 296,
+          "folds": [
+            ""
+          ]
+        },
+        "efficientphys": {
+          "rows": 1166,
+          "sessions": 1166,
+          "participants": 296,
+          "folds": [
+            ""
+          ]
+        }
+      },
+      "abs_error_max_difference": 0.0,
+      "fixed_session_set_and_reference_match": true,
+      "collector_final_scope": true,
+      "reference": {
+        "path": "reference_hr.csv",
+        "size_bytes": 224779,
+        "sha256": "1ee0e805cd956d2c5f3171c469d4b8f0f472ad737142817bbc42d3e2bf0629dc"
+      }
     }
   },
   "figure3_outputs": {
@@ -1528,7 +1709,7 @@
     "figure3_values.json": {
       "path": "figure3_values.json",
       "size_bytes": 12588,
-      "sha256": "3485f2f623621b8d75620920554f794b1e3048a0fc2fd4f1dd57234218474f5b"
+      "sha256": "c2bf7b8f27b89caa43e720d3fb5eaab8aea903ebebcab6569df3365c507c5e5a"
     }
   }
 }

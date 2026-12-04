@@ -31,7 +31,8 @@ def test_config_counts():
         family = path.relative_to(CONFIGS).parts[0]
         counts[family] = counts.get(family, 0) + 1
     assert counts == {"preprocess": 25, "kr_kfold": 50, "kr_to_pure": 25, "kr_to_ubfc_rppg": 25, "kr_to_mmpd": 25,
-                      "kr_to_ubfc_phys": 25, "pure_to_kr": 5, "ubfc_rppg_to_kr": 5, "mmpd_to_kr": 10}
+                      "kr_to_ubfc_phys": 25, "pure_to_kr": 5, "ubfc_rppg_to_kr": 5, "mmpd_to_kr": 10,
+                      "ubfc_phys_to_kr": 5}
 
 
 @pytest.mark.parametrize("path", sorted(CONFIGS.rglob("*.yaml")), ids=lambda p: str(p.relative_to(CONFIGS)))
@@ -57,8 +58,8 @@ def test_checkpoint_paths_match_the_manifest():
         elif model_path.startswith("${RPPG_TOOLBOX_WEIGHTS}/"):
             upstream.add("upstream:final_model_release/" + model_path.split("/", 1)[1])
     assert upstream == files and len(upstream) == 10
-    assert len(trained_by_users) == 25 + 5
-    assert {name.split("/", 1)[0] for name in trained_by_users} == {"kr_5fold", "mmpd_trained"}
+    assert len(trained_by_users) == 25 + 5 + 5
+    assert {name.split("/", 1)[0] for name in trained_by_users} == {"kr_5fold", "mmpd_trained", "ubfc_phys_trained"}
     kr_paths = {name for name in trained_by_users if name.startswith("kr_5fold/")}
     assert len(kr_paths) == 25
     assert all(name.endswith("_Best.pth") for name in kr_paths)
@@ -102,9 +103,9 @@ def test_toolbox_loads_a_config_and_refuses_unset_placeholders(tmp_path, monkeyp
 
 
 # PhysFormer is scored with the gra_sharp it was trained with: the official rPPG-Toolbox PURE / UBFC-rPPG weights
-# were trained by the upstream trainer (2.0); the KR-rPPG fold models and the MMPD models are trained and scored
-# with the toolbox default (GRA_SHARP < 0, i.e. THETA = 0.7).
-OFFICIAL_PHYSFORMER = ("pure_to_kr/physformer.yaml", "ubfc_rppg_to_kr/physformer.yaml")
+# were trained by the upstream trainer (2.0), and so was the UBFC-Phys model (archived training run); the KR-rPPG
+# fold models and the MMPD models are trained and scored with the toolbox default (GRA_SHARP < 0, i.e. THETA = 0.7).
+OFFICIAL_PHYSFORMER = ("pure_to_kr/physformer.yaml", "ubfc_rppg_to_kr/physformer.yaml", "ubfc_phys_to_kr/physformer.yaml")
 
 
 def _physformer_gra_sharp():
@@ -131,6 +132,7 @@ def test_physformer_configs_use_the_training_gra_sharp():
 @pytest.mark.parametrize("rel, expected", [
     ("pure_to_kr/physformer.yaml", 2.0),
     ("ubfc_rppg_to_kr/physformer.yaml", 2.0),
+    ("ubfc_phys_to_kr/physformer.yaml", 2.0),
     ("kr_to_ubfc_phys/physformer_fold0.yaml", 0.7),
     ("kr_to_pure/physformer_fold4.yaml", 0.7),
     ("kr_kfold/train/fold0_physformer.yaml", 0.7),
@@ -175,3 +177,27 @@ def test_preprocess_configs_match_supported_loaders():
         module, _ = preprocess.LOADERS[data["DATASET"]]
         assert (REPO / "third_party" / "rPPG-Toolbox" / (module.replace(".", "/") + ".py")).is_file()
     assert datasets == set(preprocess.LOADERS)
+
+
+def test_ubfc_phys_to_kr_configs_match_the_archived_evaluation():
+    """UBFC-Phys -> KR-rPPG: the five fixed UBFC-Phys-trained checkpoints, scored on every KR-rPPG session with the
+    model settings of their training run (TS-CAN temporal-shift depth 10, PhysFormer gra_sharp 2.0)."""
+    epochs = {"physnet": 7, "physformer": 5, "deepphys": 18, "tscan": 21, "efficientphys": 8}
+    caches = {"physnet": "physnet", "physformer": "physformer", "deepphys": "deepphys", "tscan": "deepphys",
+              "efficientphys": "efficientphys"}
+    for model, epoch in epochs.items():
+        cfg = yaml.safe_load((CONFIGS / "ubfc_phys_to_kr" / f"{model}.yaml").read_text())
+        assert cfg["TOOLBOX_MODE"] == "only_test"
+        assert cfg["INFERENCE"]["MODEL_PATH"] == (
+            f"${{KR_RPPG_CHECKPOINTS}}/ubfc_phys_trained/{model}/Pilot20261004_P2_{model}_s100_Epoch{epoch}.pth")
+        assert cfg["INFERENCE"]["BATCH_SIZE"] == 4 and cfg["TEST"]["USE_LAST_EPOCH"] is True
+        data = cfg["TEST"]["DATA"]
+        assert data["DATASET"] == "KoreanrPPG" and data["FS"] == 30 and (data["BEGIN"], data["END"]) == (0.0, 1.0)
+        assert data["CACHED_PATH"] == f"${{KR_RPPG_WORK}}/cache/kr/{caches[model]}"
+        assert "KFOLD_CSV" not in data
+        assert cfg["LOG"]["PATH"] == f"${{KR_RPPG_WORK}}/runs/ubfc_phys_to_kr/{model}"
+    model = lambda m: yaml.safe_load((CONFIGS / "ubfc_phys_to_kr" / f"{m}.yaml").read_text())["MODEL"]
+    assert model("tscan")["TSCAN"]["FRAME_DEPTH"] == 10
+    assert model("physformer")["PHYSFORMER"]["GRA_SHARP"] == 2.0
+    assert {m: model(m)["DROP_RATE"] for m in epochs} == {
+        "physnet": 0.2, "physformer": 0.1, "deepphys": 0.2, "tscan": 0.2, "efficientphys": 0.2}

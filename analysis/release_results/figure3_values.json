@@ -1,16 +1,16 @@
 {
   "schema_version": "release-basis-v1",
-  "generated_utc": "2026-12-01T09:42:19.616960+00:00",
+  "generated_utc": "2026-12-04T03:41:39.648407+00:00",
   "script": "summarize_release_benchmark.py",
-  "script_sha256": "52b90a8c27c88dbf0dfa6f03bad7a28a73f3968deb49af3282a4a09c72cf9f40",
+  "script_sha256": "e78701b77fddb40305d2b1739c30cae8d5fb79d555f54c5d634ddf156270fc15",
   "source": {
     "path": "kr_kfold.csv",
     "size_bytes": 473379,
     "sha256": "c571062f2ac4f92c1536f9835a4bf36109c75ce6c6e33cdaaf4fa297a80826a0",
     "collector_provenance": {
       "path": "kr_kfold.provenance.json",
-      "size_bytes": 12368,
-      "sha256": "ea4dd2ae5e36916931d9728a3c0ce6f6305d15e380582b9dd855f53e0d890ed5"
+      "size_bytes": 14010,
+      "sha256": "339dddd0f70dd7e4b4bc8b78c26c4efeb718eb84012f7e83cc9d56033f15b741"
     }
   },
   "method": {

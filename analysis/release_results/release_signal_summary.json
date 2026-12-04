@@ -1,0 +1,277 @@
+{
+  "methods": {
+    "signal_unit": "Frame-aligned released values; these are not independent raw device samples",
+    "descriptive_sd": "ddof=1, including within-session device HR SD",
+    "session_weighting": "Equal weight per session for mean SpO2 and mean inter-frame interval; also report pooled sample interval separately",
+    "bvp_peaks": "240-sample nonoverlapping windows at nominal 30 Hz; discard remainder; scipy.find_peaks(distance=12,prominence=0.3*population_SD or None if zero); valid 4<=peak count<=24",
+    "bvp_nonfinite": "Only nonfinite is classified as missing/nonfinite. Values equal to zero/127 are descriptive checks, not a general validity test after filtering",
+    "plausibility_bounds": "Inclusive device HR 40<=HR<=200 for T01; inclusive SpO2 70<=SpO2<=100 across all sessions",
+    "physiology_reference": "P1 common-interval benchmark reference_hr, not Table7 reference and not device HR",
+    "complete_tasks": "Participants with one released eligible session for all T00,T01,T02,T03",
+    "paired_test": "two-sided scipy.stats.wilcoxon on complete participants; zero_method=wilcox, correction=False, method=auto",
+    "age_tests": "T01 per-session device HR and SpO2 means by released age interval (upper bound <60 versus lower bound >=60); two-sided Mann-Whitney U, method=auto; no multiplicity adjustment for the descriptive age checks",
+    "camera_frame_drop": "Estimated from released frames_timestamp.csv only, at the nominal 30 fps frame period T=1/30 s: an inter-frame interval dt > 1.5*T is a gap and contributes rint(dt/T)-1 dropped frames; nonpositive intervals are not drops. Session rate = estimated_dropped_frames / (n_frames + estimated_dropped_frames); the headline rate is the equal-weight mean of session rates, with the pooled rate reported separately. Timestamp gaps cannot separate camera drops from capture stalls; historical synchronization NaN rows are not used"
+  },
+  "n_sessions": 1166,
+  "n_frame_aligned_samples": 2174321,
+  "bvp": {
+    "n_nonfinite": 0,
+    "n_zero": 0,
+    "n_127": 0,
+    "valid_windows": {
+      "n": 8321,
+      "denominator": 8384,
+      "percent": 99.24856870229007
+    },
+    "sessions_ge95pct_valid": {
+      "n": 1121,
+      "denominator": 1166,
+      "percent": 96.14065180102916
+    },
+    "discarded_remainder_samples": 162161
+  },
+  "t01_device_hr": {
+    "n_sessions": 293,
+    "sample_plausibility_40_200": {
+      "n": 1061821,
+      "denominator": 1067104,
+      "percent": 99.50492173208984
+    },
+    "within_session_sd_median": 1.4588370634545123,
+    "within_session_sd_mean": 1.7205289556907977
+  },
+  "spo2": {
+    "sample_plausibility_70_100": {
+      "n": 2174321,
+      "denominator": 2174321,
+      "percent": 100.0
+    },
+    "mean_of_session_means": 96.32753830577707,
+    "by_site": {
+      "A": {
+        "n_sessions": 312,
+        "mean_of_session_mean_spo2": 96.59996968634121,
+        "sessions_any_spo2_below95": {
+          "n": 76,
+          "denominator": 312,
+          "percent": 24.358974358974358
+        }
+      },
+      "B": {
+        "n_sessions": 424,
+        "mean_of_session_mean_spo2": 96.55865510740958,
+        "sessions_any_spo2_below95": {
+          "n": 74,
+          "denominator": 424,
+          "percent": 17.452830188679247
+        }
+      },
+      "C": {
+        "n_sessions": 430,
+        "mean_of_session_mean_spo2": 95.90197524850224,
+        "sessions_any_spo2_below95": {
+          "n": 136,
+          "denominator": 430,
+          "percent": 31.627906976744185
+        }
+      }
+    },
+    "sites_A_B_pooled_session_mean": 96.57616889630451
+  },
+  "timestamps": {
+    "mean_of_session_mean_intervals_ms": 33.407994004488735,
+    "sd_of_session_mean_intervals_ms": 1.3215533231958436,
+    "sample_weighted_mean_interval_ms": 33.38164814865944,
+    "n_sessions_mean_interval_outside5pct": 5,
+    "n_sessions_with_interval_gt1s": 8,
+    "max_interval_s": 5.149497999999998,
+    "n_sessions_with_nonpositive_timestamp_intervals": 0,
+    "n_sessions_with_nonincreasing_frame_ids": 1,
+    "n_anomalous_sessions": 8,
+    "anomalous_sessions_note": "any of the four timestamp checks above; per-session values are in session_metrics.csv"
+  },
+  "frame_drops": {
+    "mean_of_session_drop_rates_percent": 0.188882635412195,
+    "median_session_drop_rate_percent": 0.0,
+    "max_session_drop_rate_percent": 49.22760041194645,
+    "pooled_drop_rate_percent": 0.20163270626617352,
+    "sessions_without_drops": {
+      "n": 698,
+      "denominator": 1166,
+      "percent": 59.86277873070326
+    },
+    "estimated_dropped_frames_total": 4393,
+    "frame_gap_intervals_total": 1813
+  },
+  "bbox": {
+    "short_sessions": 0,
+    "missing_rows_relative_to_frames": 0,
+    "note": "Counts do not establish positions of absent box rows; annotations do not limit benchmark frames"
+  },
+  "benchmark_reference_hr": {
+    "all_sessions": {
+      "n": 1166,
+      "mean": 81.84870986545883,
+      "sd": 14.075189101418795,
+      "median": 80.859375,
+      "q1": 72.0703125,
+      "q3": 91.40625,
+      "min": 38.671875,
+      "max": 129.638671875
+    },
+    "sessions_ge90": {
+      "n": 320,
+      "denominator": 1166,
+      "percent": 27.444253859348198
+    },
+    "by_task_all_available": {
+      "T00": {
+        "n": 291,
+        "mean": 84.78651538337628,
+        "sd": 14.076180650072718,
+        "median": 84.375,
+        "q1": 74.70703125,
+        "q3": 94.921875,
+        "min": 51.85546875,
+        "max": 122.16796875
+      },
+      "T01": {
+        "n": 293,
+        "mean": 80.98311180140784,
+        "sd": 13.872983821406859,
+        "median": 80.419921875,
+        "q1": 71.630859375,
+        "q3": 90.087890625,
+        "min": 51.416015625,
+        "max": 129.638671875
+      },
+      "T02": {
+        "n": 289,
+        "mean": 80.35757731401384,
+        "sd": 14.078778938975624,
+        "median": 79.1015625,
+        "q1": 70.3125,
+        "q3": 89.6484375,
+        "min": 38.671875,
+        "max": 126.5625
+      },
+      "T03": {
+        "n": 293,
+        "mean": 81.26733148464164,
+        "sd": 13.920396407542164,
+        "median": 80.859375,
+        "q1": 70.3125,
+        "q3": 91.40625,
+        "min": 50.9765625,
+        "max": 126.5625
+      }
+    },
+    "complete_participants": 282,
+    "by_task_complete_participants": {
+      "T00": {
+        "n": 282,
+        "mean": 84.78718209773936,
+        "sd": 14.18941280026081,
+        "median": 84.375,
+        "q1": 74.70703125,
+        "q3": 94.921875,
+        "min": 51.85546875,
+        "max": 122.16796875
+      },
+      "T01": {
+        "n": 282,
+        "mean": 80.88352933843085,
+        "sd": 13.650397536966103,
+        "median": 80.419921875,
+        "q1": 70.9716796875,
+        "q3": 89.53857421875,
+        "min": 51.416015625,
+        "max": 118.65234375
+      },
+      "T02": {
+        "n": 282,
+        "mean": 80.26408743351064,
+        "sd": 13.85092037244871,
+        "median": 79.1015625,
+        "q1": 70.751953125,
+        "q3": 89.6484375,
+        "min": 38.671875,
+        "max": 121.2890625
+      },
+      "T03": {
+        "n": 282,
+        "mean": 81.07754321808511,
+        "sd": 13.773596952877845,
+        "median": 80.859375,
+        "q1": 70.3125,
+        "q3": 91.40625,
+        "min": 50.9765625,
+        "max": 121.2890625
+      }
+    },
+    "paired_t00_minus_t01": {
+      "n": 282,
+      "mean": 3.903652759308511,
+      "sd": 4.0483875928758435,
+      "median": 3.076171875,
+      "q1": 1.318359375,
+      "q3": 5.712890625,
+      "min": -4.833984375,
+      "max": 21.97265625,
+      "wilcoxon_statistic": 1761.0,
+      "wilcoxon_p": 4.344788681406422e-39
+    }
+  },
+  "age_associations_t01": {
+    "device_hr_mean": {
+      "n": 293,
+      "age_lt60": {
+        "n": 93,
+        "mean": 84.07123470254886,
+        "sd": 11.392398093429616,
+        "median": 84.0,
+        "q1": 75.45474613686534,
+        "q3": 93.23590585659551,
+        "min": 63.06501632208923,
+        "max": 109.32699724517906
+      },
+      "age_ge60": {
+        "n": 200,
+        "mean": 78.81563389896014,
+        "sd": 15.039770505074227,
+        "median": 78.34530045112274,
+        "q1": 68.99158995171653,
+        "q3": 87.9608321374536,
+        "min": 32.0,
+        "max": 126.0
+      },
+      "mann_whitney_u": 11368.0,
+      "mann_whitney_p": 0.002193418541549093
+    },
+    "spo2_mean": {
+      "n": 293,
+      "age_lt60": {
+        "n": 93,
+        "mean": 96.6344968990958,
+        "sd": 1.3976615440351166,
+        "median": 96.92202462380301,
+        "q1": 96.04142502071251,
+        "q3": 97.41100766703177,
+        "min": 90.810654154016,
+        "max": 99.0
+      },
+      "age_ge60": {
+        "n": 200,
+        "mean": 95.92703808521965,
+        "sd": 1.683377880636491,
+        "median": 96.12950585827318,
+        "q1": 94.98934854315559,
+        "q3": 97.00523524612456,
+        "min": 86.07259177477229,
+        "max": 98.99174008810573
+      },
+      "mann_whitney_u": 11991.0,
+      "mann_whitney_p": 6.730879785252573e-05
+    }
+  }
+}

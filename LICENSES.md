@@ -4,7 +4,7 @@ This repository mixes code under two licences. The licence of a file is determin
 
 | Path | Licence | Notes |
 |---|---|---|
-| everything **outside** `third_party/` (`release_builder/`, `benchmark/`, `analysis/`, `privacy/`, `checkpoints/*.py`, `tools/`, `tests/`, docs, configs) | **MIT** ([`LICENSE`](LICENSE)), Copyright (c) 2026 ZIPIDA and GIST | New code written for KR-rPPG. It may *call* the toolbox code below, but contains no copy of it. |
+| everything **outside** `third_party/` (`benchmark/`, `analysis/`, `privacy/`, `checkpoints/*.py`, `tools/`, `tests/`, docs, configs) | **MIT** ([`LICENSE`](LICENSE)), Copyright (c) 2026 ZIPIDA and GIST | New code written for KR-rPPG. It may *call* the toolbox code below, but contains no copy of it. |
 | `third_party/rPPG-Toolbox/` | **Responsible AI Source Code License v1.1** ([`third_party/rPPG-Toolbox/LICENSE`](third_party/rPPG-Toolbox/LICENSE), verbatim upstream text) | KR-rPPG adaptation of [rPPG-Toolbox](https://github.com/ubicomplab/rPPG-Toolbox) at commit `b7500b8`. Changes are listed in [`NOTICE.md`](third_party/rPPG-Toolbox/NOTICE.md) and [`CHANGES/`](third_party/rPPG-Toolbox/CHANGES). The **use restrictions of Section 3.2** (no inference of health/medical conditions or age, no insurance decisions, no diagnosis without human oversight, no surveillance or criminal prediction) apply: see [`USE_RESTRICTIONS.md`](third_party/rPPG-Toolbox/USE_RESTRICTIONS.md). |
 
 Running the benchmark executes the RAIL-licensed toolbox code, so in practice **anyone running the
